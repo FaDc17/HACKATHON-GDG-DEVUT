@@ -1,0 +1,10 @@
+{
+  "description": "No application details were provided, so its purpose and value cannot be described accurately.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

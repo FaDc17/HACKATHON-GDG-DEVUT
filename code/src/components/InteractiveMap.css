@@ -1,0 +1,319 @@
+.interactive-map {
+  width: 100%;
+  min-width: 0;
+  color: #13253a;
+  font: 12px "DM Sans", sans-serif;
+}
+
+.map-search,
+.map-filters {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 7px;
+}
+
+.map-search-input {
+  flex: 1 1 240px;
+  min-width: 120px;
+}
+
+.interactive-map input,
+.interactive-map select {
+  min-width: 0;
+  width: 100%;
+  height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dde6ef;
+  border-radius: 9px;
+  background: white;
+  color: #13253a;
+  font: inherit;
+}
+
+.map-filters > * {
+  flex: 1 1 0;
+}
+
+.interactive-map .map-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 1px solid #dde6ef;
+  border-radius: 9px;
+  background: white;
+  color: #0b2847;
+  font: 700 11px "DM Sans", sans-serif;
+  white-space: nowrap;
+}
+
+.interactive-map .map-action.primary {
+  border-color: #1261a8;
+  background: #1261a8;
+  color: white;
+}
+
+.interactive-map .map-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.map-attribution-note,
+.map-data-note {
+  color: #64748b;
+  font-size: 10px;
+  line-height: 1.4;
+  margin: 3px 0 6px;
+}
+
+.map-feedback {
+  margin: 6px 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #edf6fc;
+  color: #315a74;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.map-feedback.map-error {
+  background: #fff0f0;
+  color: #a83b40;
+}
+
+.map-search-results {
+  display: grid;
+  gap: 4px;
+  max-height: 125px;
+  margin-bottom: 7px;
+  overflow-y: auto;
+}
+
+.map-search-results button {
+  padding: 7px 9px;
+  border: 1px solid #dde6ef;
+  border-radius: 8px;
+  background: white;
+  color: #13253a;
+  text-align: left;
+  font-size: 10px;
+}
+
+.leaflet-map {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  height: 340px;
+  overflow: hidden;
+  border: 1px solid #dde6ef;
+  border-radius: 12px;
+  background: #e8edf0;
+}
+
+.leaflet-map .leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #e8edf0;
+  font-family: "DM Sans", sans-serif;
+}
+
+.leaflet-map .leaflet-popup-content {
+  font: 11px/1.5 "DM Sans", sans-serif;
+}
+
+.leaflet-map .leaflet-popup-content b {
+  display: block;
+  margin-top: 4px;
+  color: #a83b40;
+}
+
+.map-data-note {
+  margin-top: 7px;
+}
+
+.map-marker-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: #64748b;
+  font-size: 10px;
+}
+
+.map-marker-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.map-marker-legend i {
+  width: 9px;
+  height: 9px;
+  border: 1px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #b8c5d0;
+}
+
+.map-marker-legend .marker-alert {
+  background: #dc4c50;
+}
+
+.map-marker-legend .marker-report {
+  background: #ed7a32;
+}
+
+.map-marker-legend .marker-reference {
+  background: #0f8d8a;
+}
+
+.map-climate .leaflet-map {
+  height: 300px;
+}
+
+.climate-map-filters select {
+  min-height: 40px;
+}
+
+.climate-map-filters .map-action {
+  min-height: 40px;
+}
+
+.map-card:has(> .interactive-map) {
+  height: auto;
+  overflow: visible;
+  background: transparent;
+}
+
+.map-card:has(> .interactive-map) > .map-overlay,
+.map-card:has(> .interactive-map) > .map-locate {
+  display: none;
+}
+
+.risk-screen:has(.interactive-map) {
+  display: flex;
+  height: auto;
+  min-height: calc(100vh - 144px);
+  flex-direction: column;
+  overflow: visible;
+}
+
+.risk-map-wrap:has(> .interactive-map) {
+  height: auto;
+  flex: 0 0 auto;
+}
+
+.risk-map-wrap:has(> .interactive-map) > .map-update,
+.risk-map-wrap:has(> .interactive-map) > .risk-legend {
+  display: none;
+}
+
+.risk-screen:has(.interactive-map) .risk-sheet {
+  position: relative;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  flex: 0 0 auto;
+  transform: none;
+}
+
+.risk-screen:has(.interactive-map) .risk-sheet:not(.expanded) > :not(.sheet-toggle) {
+  display: none;
+}
+
+.admin-map:has(> .interactive-map) {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.admin-map:has(> .interactive-map) > .cluster,
+.admin-map:has(> .interactive-map) > .case-marker {
+  display: none;
+}
+
+.admin-map-layout:has(.interactive-map) .map-panel {
+  margin: 0;
+}
+
+.admin-map-layout:has(.interactive-map) .map-panel::before {
+  display: block;
+  margin-bottom: 8px;
+  color: #64748b;
+  content: "Datos de reportes DEMO";
+  font-size: 10px;
+}
+
+.admin-map-layout:has(.interactive-map) .map-panel p {
+  display: none;
+}
+
+.admin-map-layout:has(.interactive-map) .map-panel > button {
+  display: none;
+}
+
+.admin-map-layout:has(.interactive-map) .map-panel::after {
+  color: #64748b;
+  content: "Usa la búsqueda y los filtros del mapa para explorar el territorio.";
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-content:has(.admin-map-layout .interactive-map) .module-intro .risk-key {
+  display: none;
+}
+
+.map-frame:has(> .interactive-map) {
+  height: auto;
+  overflow: visible;
+}
+
+.map-frame:has(> .interactive-map) + .legend {
+  display: none;
+}
+
+.climate-analysis .climate-filters {
+  display: none;
+}
+
+.climate-analysis .analysis-heading::after {
+  display: block;
+  margin: 8px 0;
+  color: #64748b;
+  content: "Indicadores de ejemplo DEMO; no son análisis ni predicciones generados por Gemma.";
+  font-size: 10px;
+}
+
+.mini-map-card:has(> .interactive-map) {
+  height: auto;
+  overflow: visible;
+  padding: 14px;
+}
+
+@media (max-width: 600px) {
+  .map-search,
+  .map-filters {
+    flex-wrap: wrap;
+  }
+
+  .map-search-input {
+    flex: 1 1 100%;
+  }
+
+  .map-search .map-action {
+    flex: 1 1 auto;
+  }
+
+  .map-filters > * {
+    flex: 1 1 calc(50% - 7px);
+  }
+
+  .climate-map-filters .map-action {
+    flex: 1 1 100%;
+  }
+
+  .leaflet-map {
+    height: 320px;
+  }
+}
