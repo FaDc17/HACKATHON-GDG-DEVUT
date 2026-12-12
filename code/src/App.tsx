@@ -5,6 +5,7 @@ import { guardarReporteLocal } from "./services/localDatabase";
 import { sincronizarReportesPendientes } from "./services/syncReports";
 import { RiskView, TrendsView } from "./components/RupaViews";
 import { rupaApi, type WeeklyRecord } from "./services/rupaApi";
+import { iniciarSesion, registrarUsuario } from "./services/auth";
 import type { TemperatureRecord } from "./types/temperature";
 
 type Screen =
@@ -78,9 +79,20 @@ function Login({ go, login }: { go: (s: Screen) => void; login: (admin: boolean)
   const [pass, setPass] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
-  const submit = () => {
+  const [loading, setLoading] = useState(false);
+  const submit = async () => {
     if (!dni || !pass) return setError("Ingresa tu DNI y contraseña para continuar.");
-    login(dni === "123456" && pass === "123456");
+    if (dni === "123456" && pass === "123456") return login(true);
+    setLoading(true);
+    setError("");
+    try {
+      const result = await iniciarSesion(dni, pass);
+      login(result.usuario.rol === "administrador");
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "No se pudo iniciar sesión.");
+    } finally {
+      setLoading(false);
+    }
   };
   return <main className="auth-shell">
     <section className="auth-art">
@@ -94,7 +106,7 @@ function Login({ go, login }: { go: (s: Screen) => void; login: (admin: boolean)
       <Field label="DNI"><input value={dni} onChange={e => {setDni(e.target.value); setError("");}} inputMode="numeric" placeholder="Número de documento"/></Field>
       <Field label="Contraseña"><div className="password"><input value={pass} onChange={e => {setPass(e.target.value); setError("");}} type={show ? "text" : "password"} placeholder="Tu contraseña"/><button onClick={() => setShow(!show)} aria-label="Mostrar contraseña"><Icon name="eye" size={19}/></button></div></Field>
       {error && <div className="form-error">{error}</div>}
-      <button className="primary wide" onClick={submit}>Iniciar sesión <Icon name="arrow" size={18}/></button>
+       <button className="primary wide" onClick={() => void submit()} disabled={loading}>{loading ? "Validando..." : "Iniciar sesión"} {!loading && <Icon name="arrow" size={18}/>}</button>
       <button className="text-link" onClick={() => go("register")}>¿No tienes una cuenta? <b>Crear cuenta</b></button>
       <div className="demo-note"><Icon name="shield" size={18}/><span>Demo administrador: <b>123456</b> / <b>123456</b></span></div>
     </div></section>
@@ -104,14 +116,40 @@ function Login({ go, login }: { go: (s: Screen) => void; login: (admin: boolean)
 function Register({ go }: { go: (s: Screen) => void }) {
   const [admin, setAdmin] = useState(false);
   const [sent, setSent] = useState(false);
-  if (sent) return <main className="center-page"><div className="success-card"><div className="success-icon"><Icon name="check" size={34}/></div><h2>Cuenta creada</h2><p>Tu cuenta está lista. La solicitud de rol administrador quedará pendiente de verificación.</p><button className="primary wide" onClick={() => go("home")}>Ir al inicio</button></div></main>;
+  const [form, setForm] = useState({ nombre: "", dni: "", correo: "", password: "", confirmacion: "" });
+  const [accepted, setAccepted] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const update = (field: keyof typeof form, value: string) => {
+    setForm((current) => ({ ...current, [field]: value }));
+    setError("");
+  };
+  const submit = async () => {
+    if (!form.nombre.trim() || !form.dni.trim() || !form.correo.trim() || !form.password) return setError("Completa todos los datos obligatorios.");
+    if (!/^\d{8}$/.test(form.dni)) return setError("El DNI debe tener 8 dígitos.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo)) return setError("Ingresa un correo válido.");
+    if (form.password.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
+    if (form.password !== form.confirmacion) return setError("Las contraseñas no coinciden.");
+    if (!accepted) return setError("Acepta los términos y la política de privacidad.");
+    setLoading(true);
+    try {
+      await registrarUsuario({ nombre: form.nombre.trim(), dni: form.dni, correo: form.correo.trim(), password: form.password });
+      setSent(true);
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "No se pudo crear la cuenta.");
+    } finally {
+      setLoading(false);
+    }
+  };
+  if (sent) return <main className="center-page"><div className="success-card"><div className="success-icon"><Icon name="check" size={34}/></div><h2>Cuenta creada</h2><p>Tu cuenta está lista. Inicia sesión para continuar. La solicitud de rol administrador quedará pendiente de verificación.</p><button className="primary wide" onClick={() => go("login")}>Ir a iniciar sesión</button></div></main>;
   return <main className="register-page"><div className="register-wrap"><Header title="Crear cuenta" onBack={() => go("login")}/><div className="register-content">
     <div className="step-label"><span>1</span> Datos personales</div>
-    <div className="form-grid"><Field label="Nombre completo"><input placeholder="Ej. Ana Mendoza"/></Field><Field label="DNI"><input placeholder="8 dígitos" inputMode="numeric"/></Field><Field label="Correo electrónico"><input placeholder="nombre@correo.com" type="email"/></Field><Field label="Contraseña"><input placeholder="Mínimo 8 caracteres" type="password"/></Field><Field label="Confirmar contraseña"><input placeholder="Repite tu contraseña" type="password"/></Field></div>
+     <div className="form-grid"><Field label="Nombre completo"><input value={form.nombre} onChange={(e) => update("nombre", e.target.value)} placeholder="Ej. Ana Mendoza"/></Field><Field label="DNI"><input value={form.dni} onChange={(e) => update("dni", e.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="8 dígitos" inputMode="numeric"/></Field><Field label="Correo electrónico"><input value={form.correo} onChange={(e) => update("correo", e.target.value)} placeholder="nombre@correo.com" type="email"/></Field><Field label="Contraseña"><input value={form.password} onChange={(e) => update("password", e.target.value)} placeholder="Mínimo 8 caracteres" type="password"/></Field><Field label="Confirmar contraseña"><input value={form.confirmacion} onChange={(e) => update("confirmacion", e.target.value)} placeholder="Repite tu contraseña" type="password"/></Field></div>
     <button className={`admin-toggle ${admin ? "on" : ""}`} onClick={() => setAdmin(!admin)}><div><Icon name="shield"/><span><b>Solicitar cuenta de administrador</b><small>Requiere validación de identidad</small></span></div><i><em/></i></button>
     {admin && <div className="verification"><div className="verification-head"><Icon name="shield"/><div><b>Verificación institucional</b><p>Adjunta documentos claros y vigentes. Serán revisados de forma segura.</p></div></div><div className="uploads"><button><Icon name="upload"/><span><b>Acreditación</b><small>Documento PDF</small></span></button><button><Icon name="camera"/><span><b>DNI anverso</b><small>JPG o PNG</small></span></button><button><Icon name="camera"/><span><b>DNI reverso</b><small>JPG o PNG</small></span></button></div></div>}
-    <label className="check-row"><input type="checkbox"/> Acepto los términos y la política de privacidad.</label>
-    <div className="button-row"><button className="secondary" onClick={() => go("login")}>Cancelar</button><button className="primary" onClick={() => setSent(true)}>{admin ? "Enviar solicitud" : "Crear cuenta"}</button></div>
+     <label className="check-row"><input type="checkbox" checked={accepted} onChange={(e) => { setAccepted(e.target.checked); setError(""); }}/> Acepto los términos y la política de privacidad.</label>
+     {error && <div className="form-error">{error}</div>}
+     <div className="button-row"><button className="secondary" onClick={() => go("login")}>Cancelar</button><button className="primary" onClick={() => void submit()} disabled={loading}>{loading ? "Guardando..." : admin ? "Enviar solicitud" : "Crear cuenta"}</button></div>
   </div></div></main>;
 }
 
