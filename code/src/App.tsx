@@ -4,6 +4,7 @@ import { EarlyWarningDashboard } from "./components/EarlyWarningDashboard";
 import { guardarReporteLocal } from "./services/localDatabase";
 import { sincronizarReportesPendientes } from "./services/syncReports";
 import { RiskView, TrendsView } from "./components/RupaViews";
+import { rupaApi, type WeeklyRecord } from "./services/rupaApi";
 import type { TemperatureRecord } from "./types/temperature";
 
 type Screen =
@@ -224,6 +225,27 @@ function LineChart() {
 
 function Trends({ go }: { go: (s: Screen) => void }) { return <TrendsView go={go}/>; }
 
+function AdminRiskMap() {
+  const [records, setRecords] = useState<WeeklyRecord[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void rupaApi.series("", 2010, 2023)
+      .then((rows) => {
+        if (!active) return;
+        setRecords(rows.filter((row) => row.anio === 2023 && row.semana_epi === 9));
+      })
+      .catch(() => {
+        if (active) setRecords([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return <InteractiveMap mode="risk" riskRecords={records} />;
+}
+
 const articles = [
   { title: "Elimina los criaderos", tag: "Prevención", desc: "Acciones sencillas para evitar agua acumulada en casa.", image: true },
   { title: "Reconoce los síntomas", tag: "Salud", desc: "Identifica las señales frecuentes y cuándo pedir ayuda.", color: "orange" },
@@ -266,7 +288,7 @@ function Admin({ logout }: { logout: () => void }) {
   return <div className="admin-shell"><div className={`sidebar-backdrop ${menuOpen ? "visible" : ""}`} onClick={() => setMenuOpen(false)}/><aside className={`admin-sidebar ${menuOpen ? "open" : ""}`}><div className="sidebar-top"><Logo/><button className="sidebar-close" onClick={() => setMenuOpen(false)}>×</button></div><div className="admin-org"><Icon name="shield"/><span><small>Institución</small><b>DIRIS Lima Centro</b></span></div><nav>{adminNav.map(([icon,label]) => <button className={section === label ? "active" : ""} onClick={() => {setSection(label); setSelected(false); setMenuOpen(false);}} key={label}><Icon name={icon}/><span>{label}</span>{label === "Reportes" && <i>8</i>}</button>)}</nav><div className="admin-user"><div className="avatar small">JR</div><span><b>Javier Rojas</b><small>Administrador</small></span><button onClick={logout}><Icon name="logout" size={19}/></button></div></aside><main className="admin-main"><header><button className="admin-menu-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div><span>Panel administrativo</span><h1>{section}</h1></div><div className="admin-header-actions"><div className="last-update">Última actualización <b>Hoy, 10:15</b></div><button className="icon-btn notification"><Icon name="bell"/><i/></button></div></header>
     {section === "Resumen" && <div className="admin-content"><div className="welcome-banner"><div><span>Martes, 14 de mayo</span><h2>Buenos días, Javier</h2><p>Esta es la situación general de los reportes ciudadanos.</p></div><Icon name="shield" size={52}/></div><div className="stat-cards">{[["Reportes totales","248","+12%","blue"],["Pendientes","8","Requieren atención","orange"],["Revisados","196","79% del total","green"],["Distritos activos","14","Lima Metropolitana","purple"]].map(([l,v,s,c]) => <div className={c} key={l}><span>{l}</span><strong>{v}</strong><small>{s}</small><Icon name={l === "Distritos activos" ? "pin" : "chart"}/></div>)}</div><div className="admin-grid"><div className="admin-card wide-card"><div className="admin-card-head"><div><b>Evolución de reportes</b><span>Últimos 30 días</span></div><select><option>30 días</option><option>7 días</option></select></div><LineChart/></div><div className="admin-card"><div className="admin-card-head"><div><b>Por nivel de riesgo</b><span>Reportes clasificados</span></div></div><div className="donut"><div><strong>248</strong><span>Total</span></div></div><div className="donut-legend"><span><i/>Crítico <b>18</b></span><span><i/>Alto <b>74</b></span><span><i/>Medio <b>96</b></span><span><i/>Bajo <b>60</b></span></div></div></div><div className="admin-card"><div className="admin-card-head"><div><b>Reportes recientes</b><span>Actividad ciudadana en tiempo real</span></div><button onClick={() => setSection("Reportes")}>Ver todos</button></div><ReportTable rows={reports.slice(0,3)} onSelect={() => {setSection("Reportes");setSelected(true);}}/></div></div>}
     {section === "Reportes" && <div className="admin-content"><div className="historical-note">Los reportes ciudadanos de esta pantalla son demostrativos y no forman parte de la serie epidemiologica de Kaggle.</div>{selected ? <AdminReportDetail back={() => setSelected(false)}/> : <><div className="toolbar"><div className="search-box"><Icon name="search"/><input placeholder="Buscar por nombre, DNI o ubicación"/></div><select><option>Todos los estados</option><option>Pendiente</option><option>En revisión</option></select><input type="date" defaultValue="2025-05-14"/><button className="primary">Exportar</button></div><div className="admin-card"><ReportTable rows={reports} onSelect={() => setSelected(true)}/></div></>}</div>}
-    {section === "Mapa de riesgo" && <div className="admin-content"><RiskView go={() => setSection("Resumen")}/></div>}
+    {section === "Mapa de riesgo" && <div className="admin-content admin-risk-map-only"><AdminRiskMap/></div>}
     {section === "Análisis climático y tendencias" && <div className="admin-content"><TrendsView go={() => setSection("Resumen")}/></div>}
     {section === "Usuarios" && <div className="admin-content"><div className="stat-cards users-stats"><div className="blue"><span>Usuarios registrados</span><strong>1,842</strong><small>+64 este mes</small></div><div className="purple"><span>Administradores</span><strong>24</strong><small>5 instituciones</small></div><div className="orange"><span>Solicitudes pendientes</span><strong>6</strong><small>Requieren verificación</small></div></div><div className="admin-card"><div className="admin-card-head"><div><b>Solicitudes administrativas</b><span>Documentos pendientes de validar</span></div></div><ReportTable rows={[["Carlos Ramos","MINSA Lima","Acreditación adjunta","Pendiente"],["Lucía Salazar","Centro de Salud SJL","DNI verificado","Pendiente"]]} onSelect={() => {}}/></div></div>}
     {section === "Alertas tempranas" && <div className="admin-content"><EarlyWarningDashboard/></div>}
