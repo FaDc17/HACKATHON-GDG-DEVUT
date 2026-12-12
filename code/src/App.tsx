@@ -180,6 +180,7 @@ function ReportModal({ close }: { close: () => void }) {
   const [gps, setGps] = useState<boolean | null>(null);
   const [symptoms, setSymptoms] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
+  const [sentOnline, setSentOnline] = useState(false);
   const [saving, setSaving] = useState(false);
   const symptomList = ["Fiebre alta", "Dolor de cabeza intenso", "Dolor detrás de los ojos", "Dolor muscular y articular", "Erupciones en la piel", "Náuseas o vómitos", "Sangrado de nariz o encías"];
   const submitReport = async () => {
@@ -193,11 +194,12 @@ function ReportModal({ close }: { close: () => void }) {
       sintomas: symptoms,
       fechaInicioSintomas: new Date().toISOString().slice(0, 10),
     });
-    await sincronizarReportesPendientes();
+    const syncResult = await sincronizarReportesPendientes();
+    setSentOnline(syncResult.enviados > 0);
     setSaving(false);
     setSent(true);
   };
-  if (sent) return <div className="modal-backdrop"><div className="report-sheet confirmation"><div className="success-icon"><Icon name="check" size={36}/></div><h2>Reporte enviado</h2><p>Tu reporte <b>#RU-2048</b> fue guardado correctamente.</p><div className="status-timeline"><i/><div><b>Enviado</b><span>El equipo de vigilancia lo recibirá en breve.</span></div></div><button className="primary wide" onClick={close}>Volver al inicio</button></div></div>;
+  if (sent) return <div className="modal-backdrop"><div className="report-sheet confirmation"><div className="success-icon"><Icon name="check" size={36}/></div><h2>{sentOnline ? "Reporte enviado" : "Reporte guardado"}</h2><p>Tu reporte <b>#RU-2048</b> {sentOnline ? "llegó al equipo de vigilancia." : "quedó guardado en este dispositivo y se enviará automáticamente al recuperar la conexión con el servidor."}</p><div className="status-timeline"><i/><div><b>{sentOnline ? "Enviado" : "Pendiente de sincronización"}</b><span>{sentOnline ? "El equipo de vigilancia lo recibirá en breve." : "No se perdió la información."}</span></div></div><button className="primary wide" onClick={close}>Volver al inicio</button></div></div>;
   return <div className="modal-backdrop"><div className="report-sheet">
     <div className="sheet-handle"/><div className="sheet-head"><div><span>Paso {step + 1} de 3</span><h2>Reportar posible caso</h2></div><button onClick={close}>×</button></div><div className="progress"><i style={{width: `${(step + 1) * 33.33}%`}}/></div>
     {step === 0 && <div className="sheet-body"><div className="question-icon"><Icon name="pin" size={28}/></div><h3>¿Deseas utilizar tu ubicación actual?</h3><p className="muted">Esto ayuda a identificar zonas de riesgo. Puedes cambiarla antes de enviar.</p><button className={`location-choice ${gps === true ? "selected" : ""}`} onClick={() => setGps(true)}><Icon name="pin"/><div><b>Sí, usar mi ubicación</b><span>Av. Próceres 1250, SJL</span></div><Icon name="check" size={18}/></button><button className={`location-choice ${gps === false ? "selected" : ""}`} onClick={() => setGps(false)}><Icon name="search"/><div><b>Ingresar manualmente</b><span>Busca una dirección o distrito</span></div></button>{gps === false && <input className="manual-input" placeholder="Escribe una dirección"/>}<button className="primary wide" disabled={gps === null} onClick={() => setStep(1)}>Continuar</button></div>}

@@ -4,6 +4,8 @@ import {
   type ReporteOffline,
 } from "./localDatabase";
 
+const apiBase = import.meta.env.VITE_API_URL || "";
+
 function apiPayload(reporte: ReporteOffline) {
   return {
     id: reporte.id,
@@ -26,7 +28,7 @@ export async function sincronizarReportesPendientes() {
   let enviados = 0;
   for (const reporte of await obtenerReportesPendientes()) {
     try {
-      const response = await fetch("/api/reportes", {
+      const response = await fetch(`${apiBase}/api/reportes`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(apiPayload(reporte)),
