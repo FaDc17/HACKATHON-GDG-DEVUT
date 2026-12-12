@@ -14,7 +14,8 @@ export async function consultarAlarmaTemprana(departamento?: string) {
   const query = departamento
     ? `?departamento=${encodeURIComponent(departamento)}`
     : "";
-  const response = await fetch(`/api/alertas-tempranas${query}`);
+  const apiBase = import.meta.env.VITE_API_URL || "";
+  const response = await fetch(`${apiBase}/api/alertas-tempranas${query}`);
   if (!response.ok) {
     throw new Error("No se pudo consultar la alarma temprana.");
   }

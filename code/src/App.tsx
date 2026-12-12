@@ -1,5 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import InteractiveMap from "./components/InteractiveMap";
+import { consultarAlarmaTemprana, type EarlyWarningResult } from "./services/earlyWarning";
+import { consultarGraficos, type GraphicsData } from "./services/analytics";
 import { EarlyWarningDashboard } from "./components/EarlyWarningDashboard";
 import { guardarReporteLocal } from "./services/localDatabase";
 import { sincronizarReportesPendientes } from "./services/syncReports";
@@ -189,8 +191,32 @@ function Climate({ go }: { go: (s: Screen) => void }) {
 function Risk({ go }: { go: (s: Screen) => void }) {
   const [open, setOpen] = useState(true);
   return <div className="phone-page"><Header title="Mapa de riesgo" onBack={() => go("home")}/><div className="risk-screen"><div className="risk-map-wrap"><MapGraphic/></div>
-    <div className={`risk-sheet ${open ? "expanded" : ""}`}><button className="sheet-toggle" onClick={() => setOpen(!open)}><i/><span>{open ? "Contraer análisis" : "Ver análisis de la zona"}</span></button><div className="risk-summary"><div><span>San Juan de Lurigancho · Datos DEMO</span><h2>Riesgo alto</h2></div><b className="risk-badge">DEMO</b></div><div className="metric-grid"><div><Icon name="chart"/><span><b>18 casos</b>esta semana · DEMO</span></div><div><Icon name="arrow"/><span><b>+40%</b>vs. semana anterior · DEMO</span></div><div><Icon name="cloud"/><span><b>29 °C</b>temperatura · DEMO</span></div><div><Icon name="pin"/><span><b>68%</b>humedad · DEMO</span></div></div><div className="warning"><b>Indicadores demostrativos</b><p>No son datos epidemiológicos oficiales ni predicciones generadas por IA.</p></div><div className="mini-trend"><div><b>Evolución del riesgo · DEMO</b><span>Datos de ejemplo</span></div><svg viewBox="0 0 320 70"><path className="area" d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8 V70 H0Z"/><path d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8"/></svg></div></div>
-  </div><BottomNav screen="risk" go={go}/></div>;
+     <div className={`risk-sheet ${open ? "expanded" : ""}`}><button className="sheet-toggle" onClick={() => setOpen(!open)}><i/><span>{open ? "Contraer análisis" : "Ver análisis de la zona"}</span></button><div className="risk-summary"><div><span>San Juan de Lurigancho · Datos DEMO</span><h2>Riesgo alto</h2></div><b className="risk-badge">DEMO</b></div><div className="metric-grid"><div><Icon name="chart"/><span><b>18 casos</b>esta semana · DEMO</span></div><div><Icon name="arrow"/><span><b>+40%</b>vs. semana anterior · DEMO</span></div><div><Icon name="cloud"/><span><b>29 °C</b>temperatura · DEMO</span></div><div><Icon name="pin"/><span><b>68%</b>humedad · DEMO</span></div></div><div className="warning"><b>Indicadores demostrativos</b><p>No son datos epidemiológicos oficiales ni predicciones generadas por IA.</p></div><div className="mini-trend"><div><b>Evolución del riesgo · DEMO</b><span>Datos de ejemplo</span></div><svg viewBox="0 0 320 70"><path className="area" d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8 V70 H0Z"/><path d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8"/></svg></div></div>
+     <EarlyWarningPanel />
+   </div>
+    <BottomNav screen="risk" go={go}/></div>;
+}
+
+function EarlyWarningPanel() {
+  const [result, setResult] = useState<EarlyWarningResult | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    consultarAlarmaTemprana()
+      .then(setResult)
+      .catch((requestError: unknown) =>
+        setError(requestError instanceof Error ? requestError.message : "No se pudo cargar la alerta."),
+      );
+  }, []);
+
+  return <div className="warning early-warning-panel">
+    <b>Alerta temprana · vigilancia histórica</b>
+    {error ? <p>{error}</p> : !result ? <p>Consultando registros de Kaggle…</p> : <>
+      <p><strong>{result.señal.existe ? "Señal histórica detectada" : "Sin señal histórica"}</strong> · {result.señal.avisos} avisos en {result.señal.registros} registros.</p>
+      <p>{result.summary}</p>
+      <small>Interpretación: {result.model}. No es diagnóstico ni predicción oficial.</small>
+    </>}
+  </div>;
 }
 
 function LineChart() {
@@ -199,13 +225,38 @@ function LineChart() {
 
 function Trends({ go }: { go: (s: Screen) => void }) {
   const [period, setPeriod] = useState("10 años");
+  const [data, setData] = useState<GraphicsData | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    consultarGraficos().then(setData).catch((requestError: unknown) => {
+      setError(requestError instanceof Error ? requestError.message : "No se pudieron cargar los gráficos.");
+    });
+  }, []);
+  const totalCasos = data?.casosPorAnio.reduce((total, item) => total + Number(item.casos), 0) ?? 0;
   return <div className="phone-page"><Header title="Tendencias" onBack={() => go("home")}/><div className="screen-content">
-    <div className="filter-panel"><div><Icon name="pin" size={18}/><select><option>Lima · S. J. Lurigancho</option><option>Piura · Castilla</option></select></div><div className="chips">{["10 años", "2024", "2025"].map(p => <button className={period === p ? "active" : ""} onClick={() => setPeriod(p)} key={p}>{p}</button>)}</div></div>
-    <div className="trend-hero"><span>Casos reportados</span><div><strong>184</strong><b>+12.4%</b></div><small>Periodo seleccionado · datos demostrativos</small></div>
-    <div className="chart-card"><div className="chart-head"><div><b>Evolución histórica</b><span>Casos registrados por año</span></div><button>•••</button></div><LineChart/><div className="chart-legend"><span><i/>Casos registrados</span><span><i/>Promedio habitual</span></div></div>
-    <div className="chart-card"><div className="chart-head"><div><b>Casos por distrito</b><span>Comparación del periodo</span></div></div><div className="bar-chart">{[["S. J. Lurigancho", 88],["Comas", 66],["Carabayllo", 52],["Ate", 38]].map(([n,v]) => <div key={n}><span>{n}</span><i><em style={{width: `${v}%`}}/></i><b>{v}</b></div>)}</div></div>
-    <div className="prediction-card"><div className="prediction-icon"><Icon name="spark"/></div><div><span>Proyección próximas 4 semanas</span><b>Tendencia moderadamente ascendente</b><p>Escenario estimado, no representa un diagnóstico epidemiológico oficial.</p></div></div>
-  </div><BottomNav screen="trends" go={go}/></div>;
+     <div className="filter-panel"><div><Icon name="pin" size={18}/><select><option>Lima · S. J. Lurigancho</option><option>Piura · Castilla</option></select></div><div className="chips">{["10 años", "2024", "2025"].map(p => <button className={period === p ? "active" : ""} onClick={() => setPeriod(p)} key={p}>{p}</button>)}</div></div>
+     {error && <div className="warning"><b>No se pudieron cargar los datos</b><p>{error}</p></div>}
+     {!data && !error && <div className="info-strip"><span>i</span><p>Cargando registros de vigilancia desde la base de datos…</p></div>}
+     {data && <><div className="trend-hero"><span>Casos registrados en la base de datos</span><div><strong>{totalCasos.toLocaleString("es-PE")}</strong><b>{data.casosPorAnio.length} años</b></div><small>Fuente: vigilancia abierta de dengue 2000–2025</small></div>
+     <div className="chart-card"><div className="chart-head"><div><b>Evolución histórica real</b><span>Registros de dengue por año</span></div></div><DataLineChart values={data.casosPorAnio}/><div className="chart-legend"><span><i/>Casos registrados en Neon</span></div></div>
+     <div className="chart-card"><div className="chart-head"><div><b>Casos por departamento</b><span>Conteo de registros epidemiológicos</span></div></div><div className="bar-chart">{data.casosPorDepartamento.slice(0, 8).map((item) => { const maximum = data.casosPorDepartamento[0]?.casos || 1; return <div key={item.departamento}><span>{item.departamento}</span><i><em style={{width: `${(item.casos / maximum) * 100}%`}}/></i><b>{item.casos.toLocaleString("es-PE")}</b></div>; })}</div></div></>}
+     </div><BottomNav screen="trends" go={go}/></div>;
+}
+
+function DataLineChart({ values }: { values: Array<{ anio: number; casos: number }> }) {
+  if (!values.length) return <div className="info-strip"><span>i</span><p>No hay registros para graficar.</p></div>;
+  const maximum = Math.max(...values.map((item) => item.casos), 1);
+  const points = values.map((item, index) => {
+    const x = 35 + (index * 285) / Math.max(values.length - 1, 1);
+    const y = 125 - (item.casos / maximum) * 105;
+    return `${x},${y}`;
+  }).join(" ");
+  return <svg className="line-chart" viewBox="0 0 330 150" role="img" aria-label="Casos de dengue por año">
+    <g className="grid-lines"><path d="M35 15v110M35 125h285M35 90h285M35 55h285M35 20h285"/></g>
+    <polyline className="line main-line" points={points} fill="none"/>
+    {values.map((item, index) => { const x = 35 + (index * 285) / Math.max(values.length - 1, 1); const y = 125 - (item.casos / maximum) * 105; return <circle key={item.anio} cx={x} cy={y} r="3"><title>{item.anio}: {item.casos} casos</title></circle>; })}
+    <g className="axis"><text x="32" y="144">{values[0].anio}</text><text x="280" y="144">{values[values.length - 1].anio}</text></g>
+  </svg>;
 }
 
 const articles = [

@@ -1,15 +1,17 @@
 services:
   - type: web
     name: rupa-unquy-alerts
-    runtime: python
+    runtime: node
     rootDir: code/backend
-    buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /health
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
-      - key: ALLOWED_ORIGINS
+      - key: DATABASE_URL
         sync: false
-      - key: GEMMA_API_URL
+      - key: CLIENT_ORIGIN
         sync: false
-      - key: GEMMA_API_TOKEN
+      - key: OLLAMA_URL
         sync: false
+      - key: OLLAMA_MODEL
+        value: gemma3:4b

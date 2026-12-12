@@ -290,19 +290,28 @@ app.get("/api/alertas-tempranas", async (request, response) => {
     );
     const datos = result.rows;
     const alertas = datos.filter((item) => item.aviso);
-    const interpretation = await interpretarConGemma(
-      {
-        registros: datos,
-        totalRegistros: datos.length,
-        totalAvisos: alertas.length,
-        departamentos: [...new Set(datos.map((item) => item.departamento))],
-      },
-      `Interpreta señales de alarma temprana de dengue basadas únicamente en los registros
+    let interpretation = {
+      summary:
+        "Señal histórica disponible. La interpretación automática de Gemma estará disponible cuando el modelo esté conectado.",
+      model: "Gemma pendiente",
+    };
+    try {
+      interpretation = await interpretarConGemma(
+        {
+          registros: datos,
+          totalRegistros: datos.length,
+          totalAvisos: alertas.length,
+          departamentos: [...new Set(datos.map((item) => item.departamento))],
+        },
+        `Interpreta señales de alarma temprana de dengue basadas únicamente en los registros
 proporcionados. El campo "aviso" es una etiqueta histórica del dataset y no debes cambiarla.
 Devuelve: resumen, evidencia (años, semanas y departamentos), limitaciones del dataset
 y acciones preventivas no clínicas. No diagnostiques, no inventes predicciones y aclara
 que Gemma interpreta la señal, pero no reemplaza un modelo epidemiológico validado.`,
-    );
+      );
+    } catch {
+      // La señal de Kaggle debe seguir visible aunque Ollama/Gemma esté desconectado.
+    }
     response.json({
       señal: {
         existe: alertas.length > 0,
@@ -315,7 +324,7 @@ que Gemma interpreta la señal, pero no reemplaza un modelo epidemiológico vali
       ...interpretation,
       generadoEn: new Date().toISOString(),
     });
-  } catch {
+  } catch (error) {
     response.status(503).json({
       error: "No se pudo generar la interpretación. Comprueba la base de datos y Gemma.",
     });
