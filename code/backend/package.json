@@ -5,10 +5,12 @@
   "scripts": {
     "start": "node server.mjs",
     "import:episodes": "node import-episodes.mjs",
-    "import:datasets": "node import-datasets.mjs"
+    "import:datasets": "node import-datasets.mjs",
+    "import:rupa": "node import-rupa-csv.mjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
+    "csv-parse": "^7.0.3",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "pg": "^8.13.1",

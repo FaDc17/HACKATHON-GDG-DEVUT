@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   evaluateKaggleCsv,
   type EarlyWarningAlert,
@@ -6,7 +6,7 @@ import {
 } from "../services/earlyWarningApi";
 import "./EarlyWarningDashboard.css";
 
-const API_CONFIGURED = Boolean(import.meta.env.VITE_EARLY_WARNING_API_URL?.trim());
+const API_CONFIGURED = Boolean(import.meta.env.VITE_EARLY_WARNING_API_URL?.trim() || import.meta.env.DEV);
 
 function AlertCard({ alert }: { alert: EarlyWarningAlert }) {
   return (
@@ -73,17 +73,30 @@ export function EarlyWarningDashboard() {
   const [evaluation, setEvaluation] = useState<EarlyWarningEvaluation | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [bundledCsv, setBundledCsv] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/alert-evaluation.csv")
+      .then((response) => {
+        if (!response.ok) throw new Error("CSV integrado no disponible");
+        return response.text();
+      })
+      .then((csv) => active && setBundledCsv(csv))
+      .catch(() => active && setBundledCsv(""));
+    return () => { active = false; };
+  }, []);
 
   const evaluate = async () => {
-    if (!file) {
-      setError("Selecciona el CSV semanal exportado desde el notebook de Kaggle.");
+    if (!file && !bundledCsv) {
+      setError("No se encontró la serie integrada. Selecciona un CSV semanal exportado desde Kaggle.");
       return;
     }
     setBusy(true);
     setError("");
     setEvaluation(null);
     try {
-      const csv = await file.text();
+      const csv = file ? await file.text() : bundledCsv;
       const result = await evaluateKaggleCsv(csv);
       setEvaluation(result);
     } catch (evaluationError) {
@@ -107,6 +120,7 @@ export function EarlyWarningDashboard() {
           consecutivos y condiciones climáticas favorables. El resultado corresponde a la última
           semana común del archivo cargado.
         </p>
+        {bundledCsv && <p className="selected-data-file">Serie integrada: 2010–semana 9 de 2023. El archivo de Kaggle puede sustituirla al cargar otro CSV.</p>}
       </div>
 
       <div className="backtest-summary">
@@ -159,9 +173,9 @@ export function EarlyWarningDashboard() {
           className="primary"
           type="button"
           onClick={() => void evaluate()}
-          disabled={!API_CONFIGURED || busy || !file}
+          disabled={!API_CONFIGURED || busy || (!file && !bundledCsv)}
         >
-          {busy ? "Evaluando datos…" : "Evaluar última semana"}
+          {busy ? "Evaluando datos…" : file ? "Evaluar CSV seleccionado" : "Evaluar serie integrada"}
         </button>
       </div>
 

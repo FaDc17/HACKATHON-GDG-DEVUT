@@ -106,10 +106,30 @@ def _validated_narrative(value: Any, alert: AlertFacts) -> dict[str, str]:
 def generate_narrative(alert: AlertFacts) -> dict[str, str | None]:
     endpoint = os.getenv("GEMMA_API_URL", "").strip()
     if not endpoint:
+        ollama_url = os.getenv("OLLAMA_URL", "").strip()
+        if ollama_url:
+            model = os.getenv("OLLAMA_MODEL", "gemma4:e4b").strip()
+            body = json.dumps(
+                {"model": model, "prompt": _prompt(alert), "stream": False, "format": "json", "options": {"num_predict": 350}},
+                ensure_ascii=False,
+            ).encode("utf-8")
+            try:
+                request = Request(ollama_url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+                with urlopen(request, timeout=90) as response:
+                    result = json.loads(response.read().decode("utf-8"))
+                payload = json.loads(result["response"])
+                narrative = _validated_narrative(payload, alert)
+                return {**narrative, "source": f"Gemma 4 ({model})", "warning": None}
+            except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, KeyError, ValueError):
+                return {
+                    **_template(alert),
+                    "source": "plantilla",
+                    "warning": "Gemma 4 no respondió con un texto válido; se muestra una plantilla y la alerta conserva sus cifras verificadas.",
+                }
         return {
             **_template(alert),
             "source": "plantilla",
-            "warning": "GEMMA_API_URL no está configurada; este texto no fue generado por Gemma.",
+            "warning": "No se configuró Gemma 4. Define GEMMA_API_URL o inicia Ollama y configura OLLAMA_URL.",
         }
 
     body = json.dumps(

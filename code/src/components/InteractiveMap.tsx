@@ -2,11 +2,12 @@ import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
 import { geoJSON as createGeoJSON } from "leaflet";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { CircleMarker, GeoJSON, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngBoundsExpression, LeafletMouseEvent } from "leaflet";
 import { PERU_DEPARTMENTS } from "../data/peruDepartments";
 import type { TemperatureFilters, TemperatureRecord } from "../types/temperature";
 import { getValidTemperatureRecords } from "../utils/departmentTemperatures";
+import type { WeeklyRecord } from "../services/rupaApi";
 import "leaflet/dist/leaflet.css";
 import "./InteractiveMap.css";
 
@@ -27,16 +28,6 @@ type SearchTarget = {
   coordinates: Coordinates;
   bounds?: LatLngBoundsExpression;
   zoom?: number;
-};
-type DemoLocation = {
-  id: string;
-  name: string;
-  coordinates: Coordinates;
-  department: string;
-  province: string;
-  reports: number;
-  category: "reported-case" | "alert" | "reference";
-  description: string;
 };
 type NominatimResult = {
   place_id: number;
@@ -73,49 +64,6 @@ const MONTHS = [
 const PERU_DEPARTMENT_BOUNDS: LatLngBoundsExpression = [
   [-18.359439638481717, -81.3276984651909],
   [-0.014090115964791, -68.64281794578261],
-];
-
-const DEMO_LOCATIONS: DemoLocation[] = [
-  {
-    id: "sjl",
-    name: "San Juan de Lurigancho",
-    coordinates: [-11.975, -77.005],
-    department: "Lima",
-    province: "Lima",
-    reports: 18,
-    category: "alert",
-    description: "Punto aproximado del distrito; no representa reportes reales.",
-  },
-  {
-    id: "comas",
-    name: "Comas",
-    coordinates: [-11.932, -77.055],
-    department: "Lima",
-    province: "Lima",
-    reports: 11,
-    category: "reported-case",
-    description: "Punto aproximado del distrito; no representa reportes reales.",
-  },
-  {
-    id: "ate",
-    name: "Ate",
-    coordinates: [-12.026, -76.919],
-    department: "Lima",
-    province: "Lima",
-    reports: 7,
-    category: "reported-case",
-    description: "Punto aproximado del distrito; no representa reportes reales.",
-  },
-  {
-    id: "carabayllo",
-    name: "Carabayllo",
-    coordinates: [-11.854, -77.037],
-    department: "Lima",
-    province: "Lima",
-    reports: 0,
-    category: "reference",
-    description: "Punto de referencia no verificado, incluido solo para demostrar el mapa.",
-  },
 ];
 
 const DEPARTMENTS = [
@@ -193,12 +141,10 @@ function MapNavigation({ target, mode }: { target: SearchTarget | null; mode: Ma
 
   useEffect(() => {
     if (!target) {
-      if (mode === "climate") {
-        map.fitBounds(createGeoJSON(PERU_DEPARTMENTS).getBounds().pad(0.04), {
-          padding: [12, 12],
-          maxZoom: 6,
-        });
-      }
+      map.fitBounds(createGeoJSON(PERU_DEPARTMENTS).getBounds().pad(0.04), {
+        padding: [12, 12],
+        maxZoom: 6,
+      });
       return;
     }
     if (target.bounds) {
@@ -219,11 +165,6 @@ function normalize(value: string) {
     .trim();
 }
 
-function locationMatches(location: DemoLocation, filters: string[]) {
-  const searchable = normalize(`${location.name} ${location.province} ${location.department}`);
-  return filters.every((filter) => searchable.includes(normalize(filter)));
-}
-
 function getLocationBounds(
   boundingbox: NominatimResult["boundingbox"],
 ): LatLngBoundsExpression | undefined {
@@ -239,9 +180,11 @@ function getLocationBounds(
 export default function InteractiveMap({
   mode = "risk",
   temperatureRecords = EMPTY_TEMPERATURE_RECORDS,
+  riskRecords = [],
 }: {
   mode?: MapMode;
   temperatureRecords?: readonly TemperatureRecord[];
+  riskRecords?: readonly WeeklyRecord[];
 }) {
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("");
@@ -502,10 +445,7 @@ export default function InteractiveMap({
     }
   };
 
-  const visibleLocations =
-    mode === "risk"
-      ? DEMO_LOCATIONS.filter((location) => locationMatches(location, activeFilters))
-      : [];
+  const risks = new Map(riskRecords.map((row) => [normalize(row.departamento), row]));
 
   return (
     <section className={`interactive-map ${mode === "climate" ? "map-climate" : ""}`}>
@@ -671,6 +611,16 @@ export default function InteractiveMap({
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
+          {mode === "risk" && <GeoJSON data={PERU_DEPARTMENTS} style={(feature) => {
+            const name = normalize(String(feature?.properties?.shapeName ?? ""));
+            const row = risks.get(name);
+            const color = !row ? "#94a3b8" : !row.alerta ? "#58a88a" : row.casos >= (row.umbral ?? Infinity) ? "#dc4c50" : "#ed9b35";
+            return { color: "#ffffff", weight: 1, fillColor: color, fillOpacity: row ? 0.72 : 0.2 };
+          }} onEachFeature={(feature, layer) => {
+            const name = String(feature.properties?.shapeName ?? "");
+            const row = risks.get(normalize(name));
+            layer.bindPopup(row ? `<strong>${name}</strong><br/>Semana ${row.semana_epi}, ${row.anio}<br/>${row.casos} casos · mediana ${row.mediana ?? "s/d"}<br/>${row.alerta ? "Alerta activada" : "Sin alerta"}` : `<strong>${name}</strong><br/>Sin datos`);
+          }} />}
           {mode === "climate" && (
             <Suspense fallback={null}>
               <DepartmentTemperatureLayer
@@ -689,37 +639,6 @@ export default function InteractiveMap({
           <MapNavigation target={target} mode={mode} />
           <MapEvents onMapClick={(event) => void selectMapPoint(event)} />
 
-          {visibleLocations.map((location) => (
-            <CircleMarker
-              key={location.id}
-              center={location.coordinates}
-              radius={9}
-              bubblingMouseEvents={false}
-              pathOptions={{
-                color: "#ffffff",
-                weight: 2,
-                fillColor:
-                  location.category === "alert"
-                    ? "#dc4c50"
-                    : location.category === "reference"
-                      ? "#0f8d8a"
-                      : "#ed7a32",
-                fillOpacity: 0.95,
-              }}
-            >
-              <Popup>
-                <strong>{location.name}</strong>
-                <div>
-                  {location.province}, departamento de {location.department}
-                </div>
-                <div>{location.description}</div>
-                {location.category !== "reference" && (
-                  <div>{location.reports} reportes ilustrativos</div>
-                )}
-                <b>DEMO · No son datos epidemiológicos reales</b>
-              </Popup>
-            </CircleMarker>
-          ))}
 
           {userLocation && (
             <CircleMarker
@@ -766,26 +685,8 @@ export default function InteractiveMap({
         </>
       ) : (
         <>
-          <div className="map-data-note">
-            {visibleLocations.length
-              ? `${visibleLocations.length} marcador${visibleLocations.length === 1 ? "" : "es"} DEMO visible${visibleLocations.length === 1 ? "" : "s"}.`
-              : "No hay marcadores DEMO para esta área; la búsqueda geográfica sigue disponible."}{" "}
-            Los indicadores epidemiológicos no provienen de un backend.
-          </div>
-          <div className="map-marker-legend" aria-label="Categorías de marcadores">
-            <span>
-              <i className="marker-alert" />
-              Alerta DEMO
-            </span>
-            <span>
-              <i className="marker-report" />
-              Reporte DEMO
-            </span>
-            <span>
-              <i className="marker-reference" />
-              Referencia
-            </span>
-          </div>
+          <div className="map-data-note">Riesgo departamental; corte historico, semana 9 de 2023. Las zonas grises no tienen datos.</div>
+          <div className="map-marker-legend"><span><i className="marker-alert" />Alerta</span><span><i className="marker-reference" />Sin alerta</span><span>Gris: sin datos</span></div>
         </>
       )}
     </section>

@@ -55,18 +55,35 @@ Set `ALLOWED_ORIGINS` to the exact web-app origins that will call this API. Set
 `VITE_EARLY_WARNING_API_URL` on the frontend build to the base URL Render
 assigns to the API service, then rebuild/redeploy the frontend.
 
-## Gemma narrative adapter
+## Run the alert API with Gemma 4 locally
 
-Gemma weights are not installed or downloaded by this service. If
-`GEMMA_API_URL` is unset, the API returns a deterministic Spanish template and
-marks its source as `plantilla`. To use Gemma, deploy an inference endpoint that
-accepts `POST` JSON `{ "prompt": "...", "max_new_tokens": 350 }` and returns
-JSON fields `title`, `explanation`, and `recommendation` (or a
-`generated_text` field containing that JSON). Configure its full URL in
-`GEMMA_API_URL`; keep any bearer token in `GEMMA_API_TOKEN`, never in the app.
-Outputs containing unsupported numeric claims are rejected in favor of the
-clearly labeled template.
+Install Ollama, then run `ollama pull gemma4:e4b`. The model needs several GB
+of disk and memory; inference runs on the computer hosting the API. Copy
+`env.example` to `.env`, keep `OLLAMA_URL` at
+`http://127.0.0.1:11434/api/generate`, and set `OLLAMA_MODEL=gemma4:e4b`.
+From this directory install Python dependencies with
+`python -m pip install -r requirements.txt`, then start the API with
+`uvicorn app:app --reload --port 8000 --env-file .env`. Start Ollama separately
+with `ollama serve`. Set `VITE_EARLY_WARNING_API_URL=http://localhost:8000` in
+`code/env.example` (or the frontend environment) and start Vite.
 
-The Kaggle notebook's Gemma model is loaded inside its Kaggle runtime; the
-notebook itself is not a network API. A hosted Gemma endpoint must be provided
-before the app can claim that its narrative came from Gemma.
+The dashboard evaluates the bundled historical series through week 9 of 2023
+by default; an uploaded Kaggle CSV can replace it. Python calculates the
+statistical alert. Gemma 4 only writes its title, explanation, and
+recommendation. Numeric claims are checked against the calculated facts. If
+Ollama is unavailable or its output fails validation, the API labels its
+deterministic fallback as `plantilla`.
+
+For a hosted deployment, configure `GEMMA_API_URL` and, if required,
+`GEMMA_API_TOKEN` on the backend with an inference endpoint serving Gemma 4.
+Never put those credentials in frontend variables. The Kaggle notebook's
+Gemma weights are not an inference API, and the Render alert service does not
+download or host model weights itself.
+
+## Import the three Rupa CSVs into Neon
+
+The frontend can display the bundled historical CSVs without Neon. To also load them into the
+separate `rupa_*` PostgreSQL tables, set `DATABASE_URL` for the Node service and run
+`npm run import:rupa` from `code/backend`. It reads the three CSVs from the repository root,
+validates their columns and keys, and uses upserts inside one transaction. It does not truncate
+or alter the existing citizen-report tables.
