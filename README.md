@@ -30,7 +30,8 @@ Rupa Unquy detecta señales tempranas de brotes de dengue con reglas transparent
 |---|---|
 | `alerta_final.csv` | Tarjetas de **alertas tempranas** con el texto de Gemma |
 | `episodios_2010_2023.csv` | **Historial de brotes** y cuántas semanas antes se avisó |
-| `df_dengue_clima.csv` | Casos y clima semanales por departamento, para los **gráficos** |
+| `serie_semanal.csv` | **Gráfico principal:** casos por semana contra el umbral de brote, con las semanas de alerta marcadas (2010 a 2023) |
+| `df_dengue_clima.csv` | Casos y clima semanales por departamento desde el año 2000 |
 | Notebook `.ipynb` | Código de Kaggle que genera todo lo anterior (evidencia) |
 
 ---
@@ -48,7 +49,7 @@ Rupa Unquy detecta señales tempranas de brotes de dengue con reglas transparent
 | `semana_epidemiologica` | Igual que `semana` (columna repetida) |
 | `casos_semana` | Casos de esa semana (diagnóstico confirmado y probable) |
 | `mediana_historica` | Mediana de casos de esa misma semana en los 10 años anteriores |
-| `veces_la_mediana` | `casos_semana` dividido entre `mediana_historica` |
+| `veces_la_mediana` | `casos_semana` dividido entre `mediana_historica` (si la mediana es menor que 1 se usa 1) |
 | `semanas_de_aumento_seguidas_minimo` | Siempre 3. Es la regla del detector, no una medición |
 | `temperatura_vs_normal_C` | Diferencia en °C entre la temperatura de la semana y la normal de esa semana |
 | `humedad_pct` | Humedad relativa media de la semana, en % |
@@ -71,6 +72,26 @@ Rupa Unquy detecta señales tempranas de brotes de dengue con reglas transparent
 | `casos_esa_semana` | Casos en esa semana |
 | `avisó` | `True` si hubo alerta en las 8 semanas anteriores al inicio |
 | `semanas_de_anticipacion` | Cuántas semanas antes saltó la alerta. Vacío si no avisó. El máximo es 8 (tope de la ventana) |
+
+### `serie_semanal.csv` (una fila por departamento y semana, 2010 a 2023; 3 640 filas)
+
+| Columna | Qué es |
+|---|---|
+| `departamento` | Departamento |
+| `anio` | Año |
+| `semana_epi` | Semana 1 a 52 |
+| `casos` | Casos de esa semana |
+| `mediana` | Mediana de casos de esa misma semana en los 10 años anteriores (puede ser 0 si no hubo casos) |
+| `veces_la_mediana` | `casos` dividido entre `mediana` (si la mediana es menor que 1 se usa 1) |
+| `umbral` | Casos a partir de los cuales la semana es anormal: el mayor entre 1.5 veces la mediana y 20 |
+| `temperatura` | Temperatura media de la semana, en °C |
+| `temp_normal` | Temperatura normal de esa semana, promedio de los 10 años anteriores |
+| `humedad` | Humedad relativa media de la semana, en % |
+| `alerta` | `True` si en esa semana saltó la alerta (casos sobre el umbral, 3 semanas seguidas de aumento y clima favorable) |
+| `confianza` | `alta` o `moderada` en las semanas con alerta; vacío cuando no hay alerta |
+| `brote_ya_en_curso` | `True` si el detector indica que el brote ya había empezado |
+
+Uso sugerido: línea de `casos`, línea punteada de `umbral` y puntos marcados donde `alerta` es `True`.
 
 ### `df_dengue_clima.csv` (una fila por departamento y semana, 2000 a 2023)
 
