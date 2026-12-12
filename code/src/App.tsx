@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import InteractiveMap from "./components/InteractiveMap";
 import { EarlyWarningDashboard } from "./components/EarlyWarningDashboard";
+import { Dengue2027Forecast } from "./components/Dengue2027Forecast";
 import { guardarReporteLocal } from "./services/localDatabase";
 import { sincronizarReportesPendientes } from "./services/syncReports";
 import { RiskView, TrendsView } from "./components/RupaViews";
@@ -316,7 +317,7 @@ function Reports({ go }: { go: (s: Screen) => void }) {
   return <div className="phone-page"><Header title="Mis reportes" onBack={() => selected === null ? go("profile") : setSelected(null)}/><div className="screen-content">{selected === null ? <><div className="report-count"><b>3 reportes enviados</b><span>Últimos 90 días</span></div><div className="reports-list">{reports.map((r,i) => <button onClick={() => setSelected(i)} key={r.id}><div className="report-status-icon"><Icon name="mosquito"/></div><div><span>{r.id} · {r.date}</span><b>{r.place}</b><small>Fiebre alta, dolor muscular +2</small></div><em className={r.type}>{r.status}</em><Icon name="arrow" size={18}/></button>)}</div></> : <div className="report-detail"><div className="report-detail-head"><span>Reporte {reports[selected].id}</span><em className={reports[selected].type}>{reports[selected].status}</em><h2>Posible caso de dengue</h2><p>{reports[selected].date} · 10:35 a. m.</p></div><div className="detail-section"><span>Ubicación</span><b><Icon name="pin" size={18}/> Av. Próceres 1250, San Juan de Lurigancho</b></div><div className="detail-section"><span>Síntomas reportados</span><div className="tag-cloud"><i>Fiebre alta</i><i>Dolor muscular</i><i>Náuseas</i></div></div><div className="admin-response"><span>Respuesta del equipo de vigilancia</span><p>Hemos recibido tu reporte. Un especialista está revisando la información. Si los síntomas empeoran, acude al centro de salud más cercano.</p><small>Respondido hoy · 12:08 p. m.</small></div></div>}</div></div>;
 }
 
-const adminNav = [["home","Resumen"],["chart","Reportes"],["pin","Mapa de riesgo"],["cloud","Análisis climático y tendencias"],["bell","Alertas tempranas"],["users","Usuarios"]];
+const adminNav = [["home","Resumen"],["chart","Reportes"],["pin","Mapa de riesgo"],["cloud","Análisis climático y tendencias"],["bell","Alertas tempranas"],["chart","Predicción mensual 2027"],["users","Usuarios"]];
 
 function Admin({ logout }: { logout: () => void }) {
   const [section, setSection] = useState("Resumen");
@@ -330,6 +331,7 @@ function Admin({ logout }: { logout: () => void }) {
     {section === "Análisis climático y tendencias" && <div className="admin-content"><TrendsView go={() => setSection("Resumen")}/></div>}
     {section === "Usuarios" && <div className="admin-content"><div className="stat-cards users-stats"><div className="blue"><span>Usuarios registrados</span><strong>1,842</strong><small>+64 este mes</small></div><div className="purple"><span>Administradores</span><strong>24</strong><small>5 instituciones</small></div><div className="orange"><span>Solicitudes pendientes</span><strong>6</strong><small>Requieren verificación</small></div></div><div className="admin-card"><div className="admin-card-head"><div><b>Solicitudes administrativas</b><span>Documentos pendientes de validar</span></div></div><ReportTable rows={[["Carlos Ramos","MINSA Lima","Acreditación adjunta","Pendiente"],["Lucía Salazar","Centro de Salud SJL","DNI verificado","Pendiente"]]} onSelect={() => {}}/></div></div>}
     {section === "Alertas tempranas" && <div className="admin-content"><EarlyWarningDashboard/></div>}
+    {section === "Predicción mensual 2027" && <div className="admin-content"><Dengue2027Forecast/></div>}
   </main></div>;
 }
 
