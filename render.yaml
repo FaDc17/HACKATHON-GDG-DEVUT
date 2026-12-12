@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: rupa-unquy-alerts
+    runtime: python
+    rootDir: code/backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: GEMMA_API_URL
+        sync: false
+      - key: GEMMA_API_TOKEN
+        sync: false

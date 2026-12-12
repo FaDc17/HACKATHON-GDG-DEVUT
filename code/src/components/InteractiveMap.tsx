@@ -1,8 +1,10 @@
 import { Capacitor } from "@capacitor/core";
 import { Geolocation } from "@capacitor/geolocation";
+import { geoJSON as createGeoJSON } from "leaflet";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import type { LatLngBoundsExpression, LeafletMouseEvent } from "leaflet";
+import { PERU_DEPARTMENTS } from "../data/peruDepartments";
 import type { TemperatureFilters, TemperatureRecord } from "../types/temperature";
 import { getValidTemperatureRecords } from "../utils/departmentTemperatures";
 import "leaflet/dist/leaflet.css";
@@ -186,13 +188,7 @@ function MapEvents({ onMapClick }: { onMapClick: (event: LeafletMouseEvent) => v
   return null;
 }
 
-function MapNavigation({
-  target,
-  mode,
-}: {
-  target: SearchTarget | null;
-  mode: MapMode;
-}) {
+function MapNavigation({ target, mode }: { target: SearchTarget | null; mode: MapMode }) {
   const map = useMap();
 
   useEffect(() => {
