@@ -239,9 +239,11 @@ function getLocationBounds(
 export default function InteractiveMap({
   mode = "risk",
   temperatureRecords = EMPTY_TEMPERATURE_RECORDS,
+  temperatureDataError,
 }: {
   mode?: MapMode;
   temperatureRecords?: readonly TemperatureRecord[];
+  temperatureDataError?: string;
 }) {
   const [query, setQuery] = useState("");
   const [department, setDepartment] = useState("");
@@ -637,6 +639,11 @@ export default function InteractiveMap({
           {invalidClimateRecordCount === 1 ? "" : "s"} de temperatura con datos no válidos.
         </div>
       )}
+      {mode === "climate" && temperatureDataError && (
+        <div className="map-feedback map-error" role="alert">
+          {temperatureDataError}
+        </div>
+      )}
       {error && (
         <div className="map-feedback map-error" role="alert">
           {error}
@@ -760,8 +767,9 @@ export default function InteractiveMap({
             <DepartmentTemperatureLegend records={climateRecords} filters={climateFilters} />
           </Suspense>
           <div className="map-data-note" role="status">
-            Las áreas sin registros se muestran sin temperatura. Los filtros se aplican sin recargar
-            la aplicación.
+            Polígonos departamentales coloreados por el promedio mensual de Open-Meteo en la
+            ubicación provincial de referencia; no representa el promedio de todo el departamento.
+            Las áreas sin registros quedan sin temperatura.
           </div>
         </>
       ) : (

@@ -8,6 +8,7 @@ export type TemperatureRecord = {
   updatedAt?: string;
   province?: string;
   provinceCode?: string;
+  sourceLocation?: string;
 };
 
 export type TemperatureFilters = {

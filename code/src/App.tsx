@@ -170,10 +170,45 @@ function MapGraphic({
   climate?: boolean;
   temperatureRecords?: readonly TemperatureRecord[];
 }) {
+  const [defaultTemperatureRecords, setDefaultTemperatureRecords] = useState<
+    readonly TemperatureRecord[]
+  >([]);
+  const [temperatureDataError, setTemperatureDataError] = useState("");
+
+  useEffect(() => {
+    if (!climate || temperatureRecords !== undefined) {
+      setTemperatureDataError("");
+      return;
+    }
+
+    let cancelled = false;
+    void import("./data/temperature-by-department.json")
+      .then(({ default: records }) => {
+        if (cancelled) return;
+        setDefaultTemperatureRecords(records.map((record) => ({ ...record, unit: "°C" })));
+        setTemperatureDataError("");
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        setTemperatureDataError(
+          error instanceof Error
+            ? `No se pudieron cargar los datos de temperatura. ${error.message}`
+            : "No se pudieron cargar los datos de temperatura.",
+        );
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [climate, temperatureRecords]);
+
   return (
     <InteractiveMap
       mode={climate ? "climate" : "risk"}
-      temperatureRecords={temperatureRecords}
+      temperatureRecords={
+        temperatureRecords ?? (climate ? defaultTemperatureRecords : undefined)
+      }
+      temperatureDataError={temperatureDataError}
     />
   );
 }
@@ -191,8 +226,7 @@ function Climate({ go }: { go: (s: Screen) => void }) {
 function Risk({ go }: { go: (s: Screen) => void }) {
   const [open, setOpen] = useState(true);
   return <div className="phone-page"><Header title="Mapa de riesgo" onBack={() => go("home")}/><div className="risk-screen"><div className="risk-map-wrap"><MapGraphic/></div>
-     <div className={`risk-sheet ${open ? "expanded" : ""}`}><button className="sheet-toggle" onClick={() => setOpen(!open)}><i/><span>{open ? "Contraer análisis" : "Ver análisis de la zona"}</span></button><div className="risk-summary"><div><span>San Juan de Lurigancho · Datos DEMO</span><h2>Riesgo alto</h2></div><b className="risk-badge">DEMO</b></div><div className="metric-grid"><div><Icon name="chart"/><span><b>18 casos</b>esta semana · DEMO</span></div><div><Icon name="arrow"/><span><b>+40%</b>vs. semana anterior · DEMO</span></div><div><Icon name="cloud"/><span><b>29 °C</b>temperatura · DEMO</span></div><div><Icon name="pin"/><span><b>68%</b>humedad · DEMO</span></div></div><div className="warning"><b>Indicadores demostrativos</b><p>No son datos epidemiológicos oficiales ni predicciones generadas por IA.</p></div><div className="mini-trend"><div><b>Evolución del riesgo · DEMO</b><span>Datos de ejemplo</span></div><svg viewBox="0 0 320 70"><path className="area" d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8 V70 H0Z"/><path d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8"/></svg></div></div>
-     <EarlyWarningPanel />
+     <div className={`risk-sheet ${open ? "expanded" : ""}`}><button className="sheet-toggle" onClick={() => setOpen(!open)}><i/><span>{open ? "Contraer análisis" : "Ver análisis de la zona"}</span></button><div className="risk-summary"><div><span>San Juan de Lurigancho · Datos DEMO</span><h2>Riesgo alto</h2></div><b className="risk-badge">DEMO</b></div><div className="metric-grid"><div><Icon name="chart"/><span><b>18 casos</b>esta semana · DEMO</span></div><div><Icon name="arrow"/><span><b>+40%</b>vs. semana anterior · DEMO</span></div><div><Icon name="cloud"/><span><b>29 °C</b>temperatura · DEMO</span></div><div><Icon name="pin"/><span><b>68%</b>humedad · DEMO</span></div></div><div className="warning"><b>Indicadores demostrativos</b><p>No son datos epidemiológicos oficiales ni predicciones generadas por IA.</p></div><div className="mini-trend"><div><b>Evolución del riesgo · DEMO</b><span>Datos de ejemplo</span></div><svg viewBox="0 0 320 70"><path className="area" d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8 V70 H0Z"/><path d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8"/></svg></div><EarlyWarningPanel /></div>
    </div>
     <BottomNav screen="risk" go={go}/></div>;
 }

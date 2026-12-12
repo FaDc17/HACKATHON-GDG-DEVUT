@@ -121,11 +121,17 @@ export function DepartmentTemperatureLayer({
             <strong>{selectedFeature.name}</strong>
             {selectedRecord ? (
               <>
+                {selectedRecord.province && (
+                  <div>Provincia de referencia: {selectedRecord.province}</div>
+                )}
+                {selectedRecord.sourceLocation && (
+                  <div>Ubicación de referencia: {selectedRecord.sourceLocation}</div>
+                )}
                 <div>
                   Temperatura: {formatTemperature(selectedRecord.temperature)} {selectedRecord.unit}
                 </div>
                 <div>Periodo: {formatRecordPeriod(selectedRecord)}</div>
-                <div>Fecha del registro: {selectedRecord.date}</div>
+                <div>Último dato incluido: {selectedRecord.date}</div>
                 <div>Actualización: {formatUpdatedAt(selectedRecord.updatedAt)}</div>
               </>
             ) : (

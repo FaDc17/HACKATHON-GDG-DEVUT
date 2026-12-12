@@ -58,3 +58,19 @@
 @media(max-width:430px){.phone-page{box-shadow:none}.mobile-header{height:64px}.register-content{padding-bottom:35px}.auth-mobile-logo{margin-bottom:32px}.auth-form>.muted{font-size:13px}.demo-note{align-items:flex-start}.stat-cards,.users-stats{grid-template-columns:1fr}.welcome-banner{padding:18px}.welcome-banner svg{display:none}.module-intro,.analysis-heading{display:block}.risk-key{margin-top:12px}.unusual-alert{margin-top:10px}.admin-map{height:360px}.map-frame{height:300px}.climate-filters{grid-template-columns:1fr}.climate-filters .primary{grid-column:auto}.toolbar select,.toolbar input{min-width:100%}.admin-card{padding:12px}.admin-main>header span{font-size:7px}}
 @media(max-height:680px) and (max-width:800px){.auth-mobile-logo{margin-bottom:20px}.auth-form>.muted{margin-bottom:18px}.field{margin-bottom:12px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Contenido dinámico: nunca debe desbordar su tarjeta o pantalla. */
+.early-warning-panel{margin-top:12px;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:break-word}
+.early-warning-panel p{line-height:1.45;max-width:100%}
+.early-warning-panel small{display:block;color:#725e53;font-size:8px;line-height:1.4;margin-top:6px}
+.chart-card,.chart-head,.trend-hero,.bar-chart{min-width:0;max-width:100%;overflow:hidden}
+.line-chart{display:block;max-width:100%;min-width:0}
+.bar-chart>div{min-width:0}
+.bar-chart>div>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.risk-sheet{max-height:100%;overflow-y:auto;overflow-x:hidden}
+@media(max-width:430px){
+  .risk-sheet{padding-left:14px;padding-right:14px}
+  .trend-hero strong{font-size:25px}
+  .chart-card{padding:11px}
+  .bar-chart>div{grid-template-columns:minmax(70px,88px) minmax(0,1fr) 35px;gap:5px}
+}
