@@ -1,10 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import InteractiveMap from "./components/InteractiveMap";
-import { consultarAlarmaTemprana, type EarlyWarningResult } from "./services/earlyWarning";
-import { consultarGraficos, type GraphicsData } from "./services/analytics";
 import { EarlyWarningDashboard } from "./components/EarlyWarningDashboard";
 import { guardarReporteLocal } from "./services/localDatabase";
 import { sincronizarReportesPendientes } from "./services/syncReports";
+import { RiskView, TrendsView } from "./components/RupaViews";
 import type { TemperatureRecord } from "./types/temperature";
 
 type Screen =
@@ -120,14 +119,14 @@ function Home({ go, openReport }: { go: (s: Screen) => void; openReport: () => v
     <div className="home-top"><div className="home-user"><button className="avatar" onClick={() => go("profile")}>AM</button><div><span>Martes, 14 de mayo</span><h1>Hola, Ana</h1></div></div><button className="icon-btn notification"><Icon name="bell"/><i/></button></div>
     <div className="home-content"><div className="location-pill"><Icon name="pin" size={16}/> San Juan de Lurigancho, Lima</div><h2>¿Qué veremos hoy?</h2><p className="muted">Conoce el estado de tu zona o envía un reporte.</p>
       <button className="report-hero" onClick={openReport}><div className="mosquito-orb"><Icon name="mosquito" size={54}/></div><div><span>Ayuda a tu comunidad</span><strong>Reportar un caso</strong><small>Toma menos de 3 minutos</small></div><div className="round-arrow"><Icon name="arrow"/></div></button>
-      <div className="section-title"><h3>Explora Rupa Unquy</h3><span>Información actualizada</span></div>
+      <div className="section-title"><h3>Explora Rupa Unquy</h3><span>Vigilancia historica</span></div>
       <div className="quick-grid">
-        <button className="quick climate" onClick={() => go("climate")}><div className="quick-icon"><Icon name="cloud"/></div><b>Mapa climático</b><span>29 °C · 68% humedad</span><Icon name="arrow" size={17}/></button>
-        <button className="quick risk" onClick={() => go("risk")}><div className="quick-icon"><Icon name="pin"/></div><b>Mapa de riesgo</b><span><i/> Riesgo alto en tu zona</span><Icon name="arrow" size={17}/></button>
+        <button className="quick climate" onClick={() => go("climate")}><div className="quick-icon"><Icon name="cloud"/></div><b>Mapa climático</b><span>Variables historicas</span><Icon name="arrow" size={17}/></button>
+        <button className="quick risk" onClick={() => go("risk")}><div className="quick-icon"><Icon name="pin"/></div><b>Mapa de riesgo</b><span>Datos disponibles hasta 2023</span><Icon name="arrow" size={17}/></button>
         <button className="quick learn" onClick={() => go("learn")}><div className="quick-icon"><Icon name="book"/></div><b>Infórmate</b><span>Prevención y señales</span><Icon name="arrow" size={17}/></button>
         <button className="quick ai" onClick={() => go("assistant")}><div className="quick-icon"><Icon name="spark"/></div><b>Asistente de IA</b><span>Te guiamos paso a paso</span><Icon name="arrow" size={17}/></button>
       </div>
-      <div className="alert-card"><div className="alert-icon">!</div><div><b>Alerta preventiva</b><p>Esta semana elimina recipientes con agua acumulada en casa.</p></div><Icon name="arrow" size={18}/></div>
+      <div className="alert-card"><div className="alert-icon">!</div><div><b>Consejo de prevencion</b><p>Revisa y elimina recipientes con agua acumulada en casa.</p></div><Icon name="arrow" size={18}/></div>
     </div><BottomNav screen="home" go={go}/>
   </div>;
 }
@@ -214,84 +213,16 @@ function MapGraphic({
 }
 
 function Climate({ go }: { go: (s: Screen) => void }) {
-  return <div className="phone-page"><Header title="Mapa climático" onBack={() => go("home")}/><div className="screen-content">
-    <MapGraphic climate/>
-    <div className="section-title"><h3>Predicción climática</h3><span>Datos demostrativos</span></div>
-    <div className="filter-row"><input type="date" defaultValue="2025-05-15"/></div>
-    <div className="weather-card"><div className="weather-head"><div><span>Mañana · San Juan de Lurigancho</span><strong>29°</strong><small>Parcialmente nublado · DEMO</small></div><div className="weather-symbol"><Icon name="cloud" size={34}/></div></div><div className="weather-stats"><div><span>Mañana</span><b>24°</b></div><div><span>Tarde</span><b>29°</b></div><div><span>Noche</span><b>22°</b></div><div><span>Humedad</span><b>68%</b></div></div></div>
-    <div className="info-strip"><span>i</span><p>La combinación de calor y humedad puede favorecer la presencia del mosquito.</p></div>
-  </div><BottomNav screen="climate" go={go}/></div>;
+  return <div className="phone-page"><Header title="Variables climaticas" onBack={() => go("home")}/><div className="screen-content"><MapGraphic climate/><div className="info-strip"><span>i</span><p>El conjunto historico incluye temperatura, temperatura normal y humedad por departamento entre 2010 y 2023. No se ofrecen condiciones actuales ni pronosticos aqui.</p></div><button className="primary wide" onClick={() => go("trends")}>Consultar serie historica</button></div><BottomNav screen="climate" go={go}/></div>;
 }
 
-function Risk({ go }: { go: (s: Screen) => void }) {
-  const [open, setOpen] = useState(true);
-  return <div className="phone-page"><Header title="Mapa de riesgo" onBack={() => go("home")}/><div className="risk-screen"><div className="risk-map-wrap"><MapGraphic/></div>
-     <div className={`risk-sheet ${open ? "expanded" : ""}`}><button className="sheet-toggle" onClick={() => setOpen(!open)}><i/><span>{open ? "Contraer análisis" : "Ver análisis de la zona"}</span></button><div className="risk-summary"><div><span>San Juan de Lurigancho · Datos DEMO</span><h2>Riesgo alto</h2></div><b className="risk-badge">DEMO</b></div><div className="metric-grid"><div><Icon name="chart"/><span><b>18 casos</b>esta semana · DEMO</span></div><div><Icon name="arrow"/><span><b>+40%</b>vs. semana anterior · DEMO</span></div><div><Icon name="cloud"/><span><b>29 °C</b>temperatura · DEMO</span></div><div><Icon name="pin"/><span><b>68%</b>humedad · DEMO</span></div></div><div className="warning"><b>Indicadores demostrativos</b><p>No son datos epidemiológicos oficiales ni predicciones generadas por IA.</p></div><div className="mini-trend"><div><b>Evolución del riesgo · DEMO</b><span>Datos de ejemplo</span></div><svg viewBox="0 0 320 70"><path className="area" d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8 V70 H0Z"/><path d="M0 62 C45 55 60 58 95 43 S150 49 185 28 S250 35 320 8"/></svg></div><EarlyWarningPanel /></div>
-   </div>
-    <BottomNav screen="risk" go={go}/></div>;
-}
-
-function EarlyWarningPanel() {
-  const [result, setResult] = useState<EarlyWarningResult | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    consultarAlarmaTemprana()
-      .then(setResult)
-      .catch((requestError: unknown) =>
-        setError(requestError instanceof Error ? requestError.message : "No se pudo cargar la alerta."),
-      );
-  }, []);
-
-  return <div className="warning early-warning-panel">
-    <b>Alerta temprana · vigilancia histórica</b>
-    {error ? <p>{error}</p> : !result ? <p>Consultando registros de Kaggle…</p> : <>
-      <p><strong>{result.señal.existe ? "Señal histórica detectada" : "Sin señal histórica"}</strong> · {result.señal.avisos} avisos en {result.señal.registros} registros.</p>
-      <p>{result.summary}</p>
-      <small>Interpretación: {result.model}. No es diagnóstico ni predicción oficial.</small>
-    </>}
-  </div>;
-}
+function Risk({ go }: { go: (s: "home" | "trends") => void }) { return <RiskView go={go}/>; }
 
 function LineChart() {
   return <svg className="line-chart" viewBox="0 0 330 150"><g className="grid-lines"><path d="M35 15v110M35 125h285M35 90h285M35 55h285M35 20h285"/></g><path className="line secondary-line" d="M35 105 70 92 105 96 140 75 175 82 210 57 245 61 280 44 320 49"/><path className="line main-line" d="M35 112 70 102 105 108 140 91 175 72 210 80 245 46 280 55 320 24"/><circle cx="320" cy="24" r="4"/><g className="axis"><text x="32" y="144">2016</text><text x="125" y="144">2019</text><text x="215" y="144">2022</text><text x="295" y="144">2025</text></g></svg>;
 }
 
-function Trends({ go }: { go: (s: Screen) => void }) {
-  const [period, setPeriod] = useState("10 años");
-  const [data, setData] = useState<GraphicsData | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    consultarGraficos().then(setData).catch((requestError: unknown) => {
-      setError(requestError instanceof Error ? requestError.message : "No se pudieron cargar los gráficos.");
-    });
-  }, []);
-  const totalCasos = data?.casosPorAnio.reduce((total, item) => total + Number(item.casos), 0) ?? 0;
-  return <div className="phone-page"><Header title="Tendencias" onBack={() => go("home")}/><div className="screen-content">
-     <div className="filter-panel"><div><Icon name="pin" size={18}/><select><option>Lima · S. J. Lurigancho</option><option>Piura · Castilla</option></select></div><div className="chips">{["10 años", "2024", "2025"].map(p => <button className={period === p ? "active" : ""} onClick={() => setPeriod(p)} key={p}>{p}</button>)}</div></div>
-     {error && <div className="warning"><b>No se pudieron cargar los datos</b><p>{error}</p></div>}
-     {!data && !error && <div className="info-strip"><span>i</span><p>Cargando registros de vigilancia desde la base de datos…</p></div>}
-     {data && <><div className="trend-hero"><span>Casos registrados en la base de datos</span><div><strong>{totalCasos.toLocaleString("es-PE")}</strong><b>{data.casosPorAnio.length} años</b></div><small>Fuente: vigilancia abierta de dengue 2000–2025</small></div>
-     <div className="chart-card"><div className="chart-head"><div><b>Evolución histórica real</b><span>Registros de dengue por año</span></div></div><DataLineChart values={data.casosPorAnio}/><div className="chart-legend"><span><i/>Casos registrados en Neon</span></div></div>
-     <div className="chart-card"><div className="chart-head"><div><b>Casos por departamento</b><span>Conteo de registros epidemiológicos</span></div></div><div className="bar-chart">{data.casosPorDepartamento.slice(0, 8).map((item) => { const maximum = data.casosPorDepartamento[0]?.casos || 1; return <div key={item.departamento}><span>{item.departamento}</span><i><em style={{width: `${(item.casos / maximum) * 100}%`}}/></i><b>{item.casos.toLocaleString("es-PE")}</b></div>; })}</div></div></>}
-     </div><BottomNav screen="trends" go={go}/></div>;
-}
-
-function DataLineChart({ values }: { values: Array<{ anio: number; casos: number }> }) {
-  if (!values.length) return <div className="info-strip"><span>i</span><p>No hay registros para graficar.</p></div>;
-  const maximum = Math.max(...values.map((item) => item.casos), 1);
-  const points = values.map((item, index) => {
-    const x = 35 + (index * 285) / Math.max(values.length - 1, 1);
-    const y = 125 - (item.casos / maximum) * 105;
-    return `${x},${y}`;
-  }).join(" ");
-  return <svg className="line-chart" viewBox="0 0 330 150" role="img" aria-label="Casos de dengue por año">
-    <g className="grid-lines"><path d="M35 15v110M35 125h285M35 90h285M35 55h285M35 20h285"/></g>
-    <polyline className="line main-line" points={points} fill="none"/>
-    {values.map((item, index) => { const x = 35 + (index * 285) / Math.max(values.length - 1, 1); const y = 125 - (item.casos / maximum) * 105; return <circle key={item.anio} cx={x} cy={y} r="3"><title>{item.anio}: {item.casos} casos</title></circle>; })}
-    <g className="axis"><text x="32" y="144">{values[0].anio}</text><text x="280" y="144">{values[values.length - 1].anio}</text></g>
-  </svg>;
-}
+function Trends({ go }: { go: (s: Screen) => void }) { return <TrendsView go={go}/>; }
 
 const articles = [
   { title: "Elimina los criaderos", tag: "Prevención", desc: "Acciones sencillas para evitar agua acumulada en casa.", image: true },
@@ -334,9 +265,9 @@ function Admin({ logout }: { logout: () => void }) {
   const reports = [["María Torres","San Juan de Lurigancho","Fiebre, dolor ocular","En revisión"],["Luis Paredes","Comas","Fiebre, náuseas","Pendiente"],["Rosa Huamán","Carabayllo","Dolor muscular, fiebre","Recibido"],["Jorge Díaz","Ate","Erupciones, fiebre","Pendiente"]];
   return <div className="admin-shell"><div className={`sidebar-backdrop ${menuOpen ? "visible" : ""}`} onClick={() => setMenuOpen(false)}/><aside className={`admin-sidebar ${menuOpen ? "open" : ""}`}><div className="sidebar-top"><Logo/><button className="sidebar-close" onClick={() => setMenuOpen(false)}>×</button></div><div className="admin-org"><Icon name="shield"/><span><small>Institución</small><b>DIRIS Lima Centro</b></span></div><nav>{adminNav.map(([icon,label]) => <button className={section === label ? "active" : ""} onClick={() => {setSection(label); setSelected(false); setMenuOpen(false);}} key={label}><Icon name={icon}/><span>{label}</span>{label === "Reportes" && <i>8</i>}</button>)}</nav><div className="admin-user"><div className="avatar small">JR</div><span><b>Javier Rojas</b><small>Administrador</small></span><button onClick={logout}><Icon name="logout" size={19}/></button></div></aside><main className="admin-main"><header><button className="admin-menu-button" onClick={() => setMenuOpen(true)} aria-label="Abrir menú"><Icon name="menu"/></button><div><span>Panel administrativo</span><h1>{section}</h1></div><div className="admin-header-actions"><div className="last-update">Última actualización <b>Hoy, 10:15</b></div><button className="icon-btn notification"><Icon name="bell"/><i/></button></div></header>
     {section === "Resumen" && <div className="admin-content"><div className="welcome-banner"><div><span>Martes, 14 de mayo</span><h2>Buenos días, Javier</h2><p>Esta es la situación general de los reportes ciudadanos.</p></div><Icon name="shield" size={52}/></div><div className="stat-cards">{[["Reportes totales","248","+12%","blue"],["Pendientes","8","Requieren atención","orange"],["Revisados","196","79% del total","green"],["Distritos activos","14","Lima Metropolitana","purple"]].map(([l,v,s,c]) => <div className={c} key={l}><span>{l}</span><strong>{v}</strong><small>{s}</small><Icon name={l === "Distritos activos" ? "pin" : "chart"}/></div>)}</div><div className="admin-grid"><div className="admin-card wide-card"><div className="admin-card-head"><div><b>Evolución de reportes</b><span>Últimos 30 días</span></div><select><option>30 días</option><option>7 días</option></select></div><LineChart/></div><div className="admin-card"><div className="admin-card-head"><div><b>Por nivel de riesgo</b><span>Reportes clasificados</span></div></div><div className="donut"><div><strong>248</strong><span>Total</span></div></div><div className="donut-legend"><span><i/>Crítico <b>18</b></span><span><i/>Alto <b>74</b></span><span><i/>Medio <b>96</b></span><span><i/>Bajo <b>60</b></span></div></div></div><div className="admin-card"><div className="admin-card-head"><div><b>Reportes recientes</b><span>Actividad ciudadana en tiempo real</span></div><button onClick={() => setSection("Reportes")}>Ver todos</button></div><ReportTable rows={reports.slice(0,3)} onSelect={() => {setSection("Reportes");setSelected(true);}}/></div></div>}
-    {section === "Reportes" && <div className="admin-content">{selected ? <AdminReportDetail back={() => setSelected(false)}/> : <><div className="toolbar"><div className="search-box"><Icon name="search"/><input placeholder="Buscar por nombre, DNI o ubicación"/></div><select><option>Todos los estados</option><option>Pendiente</option><option>En revisión</option></select><input type="date" defaultValue="2025-05-14"/><button className="primary">Exportar</button></div><div className="admin-card"><ReportTable rows={reports} onSelect={() => setSelected(true)}/></div></>}</div>}
-    {section === "Mapa de riesgo" && <div className="admin-content"><div className="module-intro"><div><span>VIGILANCIA EPIDEMIOLÓGICA</span><h2>Distribución territorial de casos</h2><p>Concentración de reportes ciudadanos y clasificación de riesgo por distrito.</p></div><div className="risk-key"><span><i/>Bajo</span><span><i/>Medio</span><span><i/>Alto</span><span><i/>Crítico</span></div></div><div className="admin-map-layout"><div className="admin-map"><MapGraphic/><div className="cluster c1">12</div><div className="cluster c2">7</div><div className="cluster c3">4</div><button className="case-marker m1"><Icon name="pin" size={16}/></button><button className="case-marker m2"><Icon name="pin" size={16}/></button><button className="case-marker m3"><Icon name="pin" size={16}/></button></div><div className="admin-card map-panel"><b>Concentración de reportes</b><p>Selecciona una zona o marcador para revisar sus reportes asociados.</p>{[["S. J. Lurigancho","18 reportes","Alto"],["Comas","11 reportes","Medio"],["Carabayllo","7 reportes","Medio"]].map(x => <button key={x[0]}><i/><span><b>{x[0]}</b><small>{x[1]}</small></span><em>{x[2]}</em></button>)}</div></div></div>}
-    {section === "Análisis climático y tendencias" && <div className="admin-content climate-analysis"><div className="module-intro"><div><span>CONDICIONES AMBIENTALES Y EPIDEMIOLOGÍA</span><h2>Análisis climático y tendencias</h2><p>Relaciona condiciones ambientales con el comportamiento histórico. El mapa climático no representa niveles de riesgo.</p></div></div><div className="toolbar climate-filters"><select><option>Departamento: Lima</option><option>Piura</option></select><select><option>Provincia: Lima</option></select><select><option>Distrito: S. J. Lurigancho</option><option>Comas</option></select><select><option>Periodo: 12 meses</option><option>Últimos 10 años</option></select><input type="date" defaultValue="2025-05-14"/><button className="primary">Aplicar filtros</button></div><div className="climate-overview"><div className="admin-card admin-climate-map"><div className="admin-card-head"><div><b>Mapa climático</b><span>Temperatura estimada por zonas · no representa riesgo epidemiológico</span></div><b className="environment-label">AMBIENTAL</b></div><div className="map-frame"><MapGraphic climate/></div><div className="legend temperature"><span><i/>18 °C</span><span><i/>22 °C</span><span><i/>26 °C</span><span><i/>30 °C+</span></div></div><div className="admin-card zone-climate"><div className="admin-card-head"><div><b>San Juan de Lurigancho</b><span>Lima, Lima · actualización 10:15</span></div></div><div className="current-weather"><strong>29°</strong><div><b>Parcialmente nublado</b><span>Humedad relativa 68%</span></div><Icon name="cloud" size={35}/></div><div className="forecast-admin"><div><span>Mañana</span><b>24°</b></div><div><span>Tarde</span><b>29°</b></div><div><span>Noche</span><b>22°</b></div></div><div className="climate-note"><Icon name="spark" size={18}/><p><b>Predicción para mañana</b> Condiciones cálidas con humedad moderada. Valores demostrativos.</p></div></div></div><div className="analysis-heading"><div><span>ANÁLISIS EPIDEMIOLÓGICO</span><h3>Tendencias del dengue</h3></div><div className="unusual-alert"><b>Incremento inusual</b><span>+12.4% frente al promedio habitual</span></div></div><div className="admin-grid"><div className="admin-card wide-card"><div className="admin-card-head"><div><b>Evolución histórica y predicción</b><span>Casos por año · línea segmentada representa proyección</span></div></div><LineChart/><div className="chart-legend"><span><i/>Casos históricos</span><span><i/>Promedio / predicción</span></div></div><div className="admin-card"><div className="admin-card-head"><div><b>Casos por distrito</b><span>Comparación del periodo</span></div></div><div className="bar-chart">{[["SJL",88],["Comas",66],["Ate",54],["VMT",42]].map(([n,v]) => <div key={n}><span>{n}</span><i><em style={{width:`${v}%`}}/></i><b>{v}</b></div>)}</div></div></div></div>}
+    {section === "Reportes" && <div className="admin-content"><div className="historical-note">Los reportes ciudadanos de esta pantalla son demostrativos y no forman parte de la serie epidemiologica de Kaggle.</div>{selected ? <AdminReportDetail back={() => setSelected(false)}/> : <><div className="toolbar"><div className="search-box"><Icon name="search"/><input placeholder="Buscar por nombre, DNI o ubicación"/></div><select><option>Todos los estados</option><option>Pendiente</option><option>En revisión</option></select><input type="date" defaultValue="2025-05-14"/><button className="primary">Exportar</button></div><div className="admin-card"><ReportTable rows={reports} onSelect={() => setSelected(true)}/></div></>}</div>}
+    {section === "Mapa de riesgo" && <div className="admin-content"><RiskView go={() => setSection("Resumen")}/></div>}
+    {section === "Análisis climático y tendencias" && <div className="admin-content"><TrendsView go={() => setSection("Resumen")}/></div>}
     {section === "Usuarios" && <div className="admin-content"><div className="stat-cards users-stats"><div className="blue"><span>Usuarios registrados</span><strong>1,842</strong><small>+64 este mes</small></div><div className="purple"><span>Administradores</span><strong>24</strong><small>5 instituciones</small></div><div className="orange"><span>Solicitudes pendientes</span><strong>6</strong><small>Requieren verificación</small></div></div><div className="admin-card"><div className="admin-card-head"><div><b>Solicitudes administrativas</b><span>Documentos pendientes de validar</span></div></div><ReportTable rows={[["Carlos Ramos","MINSA Lima","Acreditación adjunta","Pendiente"],["Lucía Salazar","Centro de Salud SJL","DNI verificado","Pendiente"]]} onSelect={() => {}}/></div></div>}
     {section === "Alertas tempranas" && <div className="admin-content"><EarlyWarningDashboard/></div>}
   </main></div>;

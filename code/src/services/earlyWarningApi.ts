@@ -85,7 +85,8 @@ export async function evaluateKaggleCsv(
   csv: string,
   signal?: AbortSignal,
 ): Promise<EarlyWarningEvaluation> {
-  const apiUrl = import.meta.env.VITE_EARLY_WARNING_API_URL?.trim().replace(/\/+$/, "");
+  const configuredUrl = import.meta.env.VITE_EARLY_WARNING_API_URL?.trim();
+  const apiUrl = (configuredUrl || (import.meta.env.DEV ? "http://localhost:8000" : "")).replace(/\/+$/, "");
   if (!apiUrl) {
     throw new Error(
       "El servicio de alertas no está configurado. Define VITE_EARLY_WARNING_API_URL en el build web.",

@@ -237,7 +237,7 @@ app.post("/api/reportes", async (request, response) => {
 
 async function interpretarConGemma(casos, instrucciones) {
   const ollamaUrl = process.env.OLLAMA_URL || "http://127.0.0.1:11434/api/generate";
-  const model = process.env.OLLAMA_MODEL || "gemma3:4b";
+  const model = process.env.OLLAMA_MODEL || "gemma4:e4b";
   const result = await fetch(ollamaUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },

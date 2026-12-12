@@ -47,7 +47,7 @@ def health() -> dict[str, object]:
     return {
         "status": "ok",
         "alert_engine": "kaggle-rule-port-v1",
-        "gemma_configured": bool(os.getenv("GEMMA_API_URL", "").strip()),
+        "gemma_configured": bool(os.getenv("GEMMA_API_URL", "").strip() or os.getenv("OLLAMA_URL", "").strip()),
         "storage": "stateless; the uploaded CSV is evaluated per request",
     }
 
