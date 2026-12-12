@@ -1,160 +1,158 @@
-# Rupa Unquy: alerta temprana de dengue en Perú
+# Rupa Unquy
 
-Proyecto para la hackathon de GDG Lima con Gemma 4 y Kaggle.
+## Información del proyecto
 
-Rupa Unquy detecta señales tempranas de brotes de dengue con reglas transparentes y usa Gemma para explicar cada alerta en lenguaje simple al personal de salud.
+- **Equipo:** DevUT
+- **Proyecto:** Rupa Unquy — prevención y vigilancia temprana del dengue en Perú
+- **Repositorio:** [github.com/FaDc17/HACKATHON-GDG-DEVUT](https://github.com/FaDc17/HACKATHON-GDG-DEVUT)
+- **Demostración:** [hackathon-gdg-devut.onrender.com](https://hackathon-gdg-devut.onrender.com/)
 
-> **Estimación, no es un pronóstico oficial.** Las recomendaciones están escritas por un modelo de lenguaje y deben ser validadas por personal de salud.
+Rupa Unquy es un prototipo de vigilancia comunitaria que combina reportes ciudadanos, datos históricos de dengue, variables climáticas y análisis para ayudar a priorizar acciones de prevención. La aplicación no reemplaza el diagnóstico médico ni constituye un sistema oficial de pronóstico.
 
----
+## El problema
 
-## Cómo funciona
+El dengue es un problema de salud pública en el Perú. La temperatura, la humedad y las lluvias pueden generar condiciones favorables para el mosquito transmisor, pero la situación cambia de un año a otro y de una zona a otra.
 
-1. **Python con reglas detecta la alerta.** Gemma no calcula ni predice nada.
-2. Una semana se marca como alerta cuando se cumplen tres condiciones a la vez:
-   - Los casos superan lo normal: más de 1.5 veces la mediana de esa misma semana en los 10 años anteriores, y al menos 20 casos.
-   - Los casos llevan 3 semanas seguidas subiendo.
-   - El clima es favorable al mosquito (temperatura y humedad).
-3. La **severidad** la calcula el código, no Gemma:
-   - `grave`: 3 veces la mediana o más **y** 100 casos o más.
-   - `moderada`: 2 veces la mediana o más.
-   - `leve`: el resto.
-4. **Gemma redacta** el título, la explicación y la recomendación a partir de cifras ya calculadas. Un verificador revisa que no haya inventado números (`numeros_no_respaldados`).
-5. **La app no calcula nada en vivo.** Solo lee los archivos de resultados de este repositorio.
+El reto no es únicamente observar cuántos casos existen. Los registros epidemiológicos pueden llegar con retraso y, cuando un aumento aparece claramente en las cifras oficiales, el brote puede estar cerca de su punto más alto. Ese tiempo perdido dificulta eliminar criaderos, reforzar la vigilancia y comunicar medidas preventivas.
 
----
+Además, la información suele estar separada: los casos epidemiológicos, el clima, los reportes de la ciudadanía y la información para el personal de salud no siempre están disponibles en un mismo flujo de trabajo.
 
-## Archivos del repositorio
+## La solución
 
-| Archivo | Para qué sirve en la app |
-|---|---|
-| `alerta_final.csv` | Tarjetas de **alertas tempranas** con el texto de Gemma |
-| `episodios_2010_2023.csv` | **Historial de brotes** y cuántas semanas antes se avisó |
-| `serie_semanal.csv` | **Gráfico principal:** casos por semana contra el umbral de brote, con las semanas de alerta marcadas (2010 a 2023) |
-| `df_dengue_clima.csv` | Casos y clima semanales por departamento desde el año 2000 |
-| Notebook `.ipynb` | Código de Kaggle que genera todo lo anterior (evidencia) |
+Rupa Unquy reúne tres componentes:
 
----
+### 1. Experiencia ciudadana
 
-## Diccionario de columnas
+- Registro e inicio de sesión con validación.
+- Mapa histórico de riesgo epidemiológico.
+- Mapa climático con datos de temperatura de Open-Meteo.
+- Información sobre prevención y señales de alarma.
+- Reporte de posibles casos con ubicación, síntomas y comentarios.
+- Consulta del estado de los reportes enviados.
+- Almacenamiento local y sincronización automática cuando vuelve la conexión.
 
-### `alerta_final.csv` (una fila por alerta)
+### 2. Panel para personal de salud
 
-| Columna | Qué es |
-|---|---|
-| `departamento` | Departamento de la alerta (PIURA, LAMBAYEQUE, LA LIBERTAD, LIMA, TUMBES) |
-| `anio` | Año de la alerta |
-| `semana` | Semana de corte de la alerta |
-| `zona` | Igual que `departamento` (columna repetida, la usa el prompt de Gemma) |
-| `semana_epidemiologica` | Igual que `semana` (columna repetida) |
-| `casos_semana` | Casos de esa semana (diagnóstico confirmado y probable) |
-| `mediana_historica` | Mediana de casos de esa misma semana en los 10 años anteriores |
-| `veces_la_mediana` | `casos_semana` dividido entre `mediana_historica` (si la mediana es menor que 1 se usa 1) |
-| `semanas_de_aumento_seguidas_minimo` | Siempre 3. Es la regla del detector, no una medición |
-| `temperatura_vs_normal_C` | Diferencia en °C entre la temperatura de la semana y la normal de esa semana |
-| `humedad_pct` | Humedad relativa media de la semana, en % |
-| `severidad` | `leve`, `moderada` o `grave` (ver reglas arriba) |
-| `confianza` | `alta` o `moderada`, según cuántas señales de clima coincidieron |
-| `brote_ya_en_curso` | `True` si el detector indica que el brote ya había empezado cuando saltó la alerta |
-| `titulo` | Título de la alerta, escrito por Gemma |
-| `explicacion` | Por qué se activó, escrita por Gemma |
-| `recomendacion` | Acción sugerida según la severidad, escrita por Gemma |
-| `aviso` | **Texto obligatorio.** Mostrarlo siempre junto a cada alerta |
-| `numeros_no_respaldados` | Lista de cifras del texto que no estaban en los datos. `[]` significa que Gemma no inventó cifras |
+- Resumen de reportes recibidos.
+- Revisión y detalle de reportes ciudadanos.
+- Mapa de riesgo.
+- Tendencias epidemiológicas históricas.
+- Análisis climático.
+- Alertas tempranas y resultados del análisis retrospectivo.
+- Gestión de usuarios y solicitudes administrativas.
 
-### `episodios_2010_2023.csv` (una fila por brote)
+El panel administrador permanece separado del flujo ciudadano y cuenta con su propia navegación.
 
-| Columna | Qué es |
-|---|---|
-| `departamento` | Departamento del brote |
-| `anio` | Año del brote |
-| `semana_inicio` | Semana en que el brote alcanzó carga alta (100 casos o más y 3 veces la mediana o más) |
-| `casos_esa_semana` | Casos en esa semana |
-| `avisó` | `True` si hubo alerta en las 8 semanas anteriores al inicio |
-| `semanas_de_anticipacion` | Cuántas semanas antes saltó la alerta. Vacío si no avisó. El máximo es 8 (tope de la ventana) |
+### 3. Motor de alerta temprana
 
-### `serie_semanal.csv` (una fila por departamento y semana, 2010 a 2023; 3 640 filas)
+El detector compara cada semana con el historial disponible y combina tres señales:
 
-| Columna | Qué es |
-|---|---|
-| `departamento` | Departamento |
-| `anio` | Año |
-| `semana_epi` | Semana 1 a 52 |
-| `casos` | Casos de esa semana |
-| `mediana` | Mediana de casos de esa misma semana en los 10 años anteriores (puede ser 0 si no hubo casos) |
-| `veces_la_mediana` | `casos` dividido entre `mediana` (si la mediana es menor que 1 se usa 1) |
-| `umbral` | Casos a partir de los cuales la semana es anormal: el mayor entre 1.5 veces la mediana y 20 |
-| `temperatura` | Temperatura media de la semana, en °C |
-| `temp_normal` | Temperatura normal de esa semana, promedio de los 10 años anteriores |
-| `humedad` | Humedad relativa media de la semana, en % |
-| `alerta` | `True` si en esa semana saltó la alerta (casos sobre el umbral, 3 semanas seguidas de aumento y clima favorable) |
-| `confianza` | `alta` o `moderada` en las semanas con alerta; vacío cuando no hay alerta |
-| `brote_ya_en_curso` | `True` si el detector indica que el brote ya había empezado |
+1. Los casos superan el umbral histórico de la semana.
+2. Los casos aumentan durante tres semanas consecutivas.
+3. La temperatura y la humedad presentan condiciones compatibles con mayor riesgo.
 
-Uso sugerido: línea de `casos`, línea punteada de `umbral` y puntos marcados donde `alerta` es `True`.
+Las reglas estadísticas determinan si existe una señal y su severidad. Gemma 4, cuando está disponible, solamente redacta una explicación y una recomendación a partir de cifras ya calculadas. No modifica las etiquetas, no inventa el resultado y no se presenta como un predictor validado.
 
-### `df_dengue_clima.csv` (una fila por departamento y semana, 2000 a 2023)
+## Cómo funciona la aplicación
 
-| Columna | Qué es |
-|---|---|
-| `provincia` | **Es el departamento** (el nombre es un arrastre del código) |
-| `anio` | Año |
-| `semana_epi` | Semana 1 a 52 (la semana 53 se suma a la 52) |
-| `casos` | Casos confirmados y probables de esa semana |
-| `temperatura` | Temperatura media semanal, en °C |
-| `humedad` | Humedad relativa media semanal, en % |
-| `lluvia_mm` | Lluvia acumulada semanal, en mm |
+```text
+Usuario ciudadano
+       │
+       ├── Registro / inicio de sesión
+       ├── Mapas y prevención
+       └── Reporte de posible caso
+                    │
+                    ▼
+       Frontend React + Vite
+                    │
+       ┌────────────┴────────────┐
+       ▼                         ▼
+  API Node/Express          SQLite local
+       │                    (modo offline)
+       ▼                         │
+  Neon PostgreSQL           Sincronización
+       │
+       ├── Casos de dengue
+       ├── Temperaturas
+       ├── Usuarios
+       ├── Reportes
+       └── Indicadores demográficos
 
----
-
-## Ejemplo de una alerta (formato JSON)
-
-```json
-{
-  "departamento": "TUMBES",
-  "anio": 2023,
-  "semana": 9,
-  "casos_semana": 25,
-  "mediana_historica": 16.0,
-  "veces_la_mediana": 1.56,
-  "temperatura_vs_normal_C": 0.2,
-  "humedad_pct": 83.4,
-  "severidad": "leve",
-  "confianza": "alta",
-  "brote_ya_en_curso": false,
-  "titulo": "TUMBES: Vigilancia Reforzada por aumento de casos",
-  "recomendacion": "Mantener vigilancia reforzada. Enfocarse en el control del mosquito y sus criaderos, y asegurar la atención temprana de personas con fiebre.",
-  "aviso": "Estimación, no es un pronóstico oficial. Recomendación a validar por personal de salud."
-}
+Datos históricos Kaggle ──► reglas de alerta ──► explicación opcional de Gemma
+Datos Open-Meteo ─────────► mapa y análisis climático
 ```
 
-## Cómo usarlo desde la app
+## Arquitectura
 
-- **Opción rápida:** el backend lee los CSV tal cual y los devuelve como JSON; el frontend los dibuja. No hace falta base de datos para la demo.
-- **Opción con base de datos:** cargar cada CSV como una tabla de PostgreSQL con las mismas columnas.
-- Mostrar siempre el campo `aviso` junto a cada alerta.
-- Los textos de Gemma ya están guardados. La app **no llama a Gemma** al abrir una pantalla.
+- **Frontend:** React 19, TypeScript, Vite y CSS responsive.
+- **Aplicación móvil/offline:** Capacitor y `@capacitor-community/sqlite`.
+- **Backend:** Node.js, Express y PostgreSQL.
+- **Base de datos cloud:** Neon PostgreSQL.
+- **Base local:** SQLite en dispositivo; `localStorage` como respaldo en navegador.
+- **Despliegue:** Render.
+- **Datos epidemiológicos:** dataset de vigilancia de dengue usado en Kaggle y sus archivos derivados.
+- **Datos climáticos:** Open-Meteo y series históricas integradas.
+- **Interpretación:** Gemma 4 mediante un endpoint compatible/Ollama cuando está configurado.
 
----
+Las credenciales y variables de entorno no se incluyen en el repositorio. En producción se configuran en Render:
 
-## Resultados de la evaluación (retrospectiva, 2010 a 2023)
+- `DATABASE_URL` para el backend.
+- `CLIENT_ORIGIN` para CORS.
+- `VITE_API_URL` para que el frontend consuma la API.
 
-- El detector avisó en **19 de 28 brotes** (68 %), con una **mediana de 5 semanas de anticipación** (rango 1 a 8; el 8 es el tope de la ventana de evaluación).
-- En 2018, un año casi sin dengue, **no dio ninguna alerta**.
-- En 2023, las primeras alertas útiles (La Libertad y Tumbes) saltaron entre 3 y 5 semanas antes del inicio del brote. En Lambayeque y Lima saltaron la misma semana en que empezó.
+## Datos y metodología
 
-## Limitaciones
+La aplicación trabaja con:
 
-- **No es un sistema en vivo.** Los datos semanales públicos llegan hasta 2023, así que la app muestra una **demostración retrospectiva**: cómo habría avisado el sistema en el pasado.
-- **No predice** cuántos casos habrá. Avisa que las señales de un brote ya están apareciendo.
-- Solo **5 departamentos**: Piura, Lambayeque, La Libertad, Lima y Tumbes. El clima es de un solo punto por departamento.
-- Los datos son los **definitivos**, no los de tiempo real. En la vida real las últimas semanas llegan incompletas.
-- Los umbrales (1.5 veces la mediana, 20 casos, carga alta de 100 casos, ventana de 8 semanas, severidad) los eligió el equipo; no son un estándar oficial. Algunos se fijaron después de ver 2023.
-- Las alertas incluidas son un ejemplo de la **semana 9 de 2023** (3 alertas: La Libertad, Piura y Tumbes).
-- Las recomendaciones las escribe un modelo y el verificador solo comprueba cifras, no afirmaciones.
-- Reportes ciudadanos: pendiente. Si se incluyen, serán **simulados** y se marcarán como tales.
+- Casos semanales de dengue por departamento.
+- Mediana histórica de la misma semana y umbral de anomalía.
+- Temperatura, temperatura normal y humedad.
+- Episodios históricos y semanas de anticipación.
+- Temperaturas mensuales de referencia por departamento/provincia.
+- Indicadores demográficos importados desde proyecciones oficiales.
 
-## Fuentes de datos
+La sección **Tendencias** muestra los casos y umbrales disponibles para el periodo seleccionado. Los gráficos se generan a partir de los registros cargados y no de valores visuales fijos.
 
-- Casos: datos abiertos de vigilancia de dengue del CDC-Minsa (datosabiertos.gob.pe, buscar "vigilancia dengue"). El archivo original pesa unos 78 MB y **no está en este repositorio**.
-- Clima: Open-Meteo (archivo histórico).
+La proyección futura incluida en la aplicación es un **escenario de planificación** basado en la distribución histórica mensual. Sus totales son supuestos y se muestran con sus errores de validación; no deben interpretarse como una predicción oficial.
+
+## Impacto potencial
+
+- Reducir el tiempo entre la aparición de señales y la acción preventiva.
+- Ayudar a priorizar visitas, control de criaderos y comunicación comunitaria.
+- Facilitar que la ciudadanía participe en la vigilancia.
+- Integrar casos, clima y análisis histórico en una misma herramienta.
+- Permitir el uso en zonas con conectividad intermitente.
+- Hacer más comprensible la información técnica para equipos de salud y ciudadanía.
+
+## Limitaciones y uso responsable
+
+- La alerta es una señal de vigilancia retrospectiva, no un diagnóstico ni un pronóstico oficial.
+- Los datos históricos tienen fecha de corte y pueden no representar la situación actual.
+- La cobertura y calidad dependen de las fuentes públicas disponibles.
+- Una coincidencia entre casos y clima no demuestra causalidad.
+- Las recomendaciones deben ser revisadas por personal de salud.
+- Gemma es una capa de explicación; la lógica estadística permanece separada y verificable.
+
+## Ejecución local
+
+### Frontend
+
+```bash
+cd code
+npm install
+npm run dev
+```
+
+### Backend
+
+```bash
+cd code/backend
+npm install
+npm start
+```
+
+Configura `DATABASE_URL` y `CLIENT_ORIGIN` en el entorno del backend. Para el frontend, configura `VITE_API_URL` con la URL de la API o utiliza el proxy local de Vite.
+
+## Documentación del writeup
+
+El informe ampliado del proyecto está en [`KAGGLE_WRITEUP.md`](./KAGGLE_WRITEUP.md).
