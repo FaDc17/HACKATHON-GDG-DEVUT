@@ -34,7 +34,7 @@ app.get("/api/health", async (_request, response) => {
 });
 
 app.post("/api/autenticacion/registro", async (request, response) => {
-  const { nombre, dni, correo, password, rol = "ciudadano" } = request.body || {};
+  const { nombre, dni, correo, password } = request.body || {};
   if (!nombre || !dni || !correo || !password || password.length < 8) {
     return response.status(400).json({ error: "Completa los datos y usa una contraseña de 8 caracteres como mínimo." });
   }
@@ -43,9 +43,9 @@ app.post("/api/autenticacion/registro", async (request, response) => {
     await pool.query(
       `INSERT INTO usuarios (id, nombre, dni, correo, password_hash, rol)
        VALUES ($1, $2, $3, $4, $5, $6)`,
-      [id, nombre.trim(), dni.trim(), correo.trim().toLowerCase(), hashPassword(password), rol === "administrador" ? "administrador" : "ciudadano"],
+       [id, nombre.trim(), dni.trim(), correo.trim().toLowerCase(), hashPassword(password), "ciudadano"],
     );
-    response.status(201).json({ id, nombre, dni, correo, rol });
+    response.status(201).json({ id, nombre: nombre.trim(), dni: dni.trim(), correo: correo.trim().toLowerCase(), rol: "ciudadano" });
   } catch (error) {
     if (error?.code === "23505") {
       return response.status(409).json({ error: "El DNI o correo ya está registrado." });

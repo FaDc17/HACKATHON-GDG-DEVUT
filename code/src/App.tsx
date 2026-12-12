@@ -88,6 +88,9 @@ function Login({ go, login }: { go: (s: Screen) => void; login: (admin: boolean)
     setError("");
     try {
       const result = await iniciarSesion(dni, pass);
+      if (!result?.usuario || typeof result.usuario.rol !== "string") {
+        throw new Error("La respuesta del servidor no contiene un usuario válido.");
+      }
       login(result.usuario.rol === "administrador");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "No se pudo iniciar sesión.");
@@ -127,7 +130,7 @@ function Register({ go }: { go: (s: Screen) => void }) {
   };
   const submit = async () => {
     if (!form.nombre.trim() || !form.dni.trim() || !form.correo.trim() || !form.password) return setError("Completa todos los datos obligatorios.");
-    if (!/^\d{8}$/.test(form.dni)) return setError("El DNI debe tener 8 dígitos.");
+    if (!/^\d{7,8}$/.test(form.dni)) return setError("El DNI debe tener 7 u 8 dígitos.");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.correo)) return setError("Ingresa un correo válido.");
     if (form.password.length < 8) return setError("La contraseña debe tener al menos 8 caracteres.");
     if (form.password !== form.confirmacion) return setError("Las contraseñas no coinciden.");
