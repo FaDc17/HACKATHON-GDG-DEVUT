@@ -60,6 +60,7 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 /* Contenido dinámico: nunca debe desbordar su tarjeta o pantalla. */
+.phone-page,.screen-content{min-width:0;max-width:100%;overflow-x:hidden}
 .early-warning-panel{margin-top:12px;max-width:100%;overflow:hidden;overflow-wrap:anywhere;word-break:break-word}
 .early-warning-panel p{line-height:1.45;max-width:100%}
 .early-warning-panel small{display:block;color:#725e53;font-size:8px;line-height:1.4;margin-top:6px}

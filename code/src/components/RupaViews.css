@@ -1,1 +1,24 @@
-.historical-note{background:#fff7e8;border-left:3px solid #d98b2b;border-radius:8px;padding:10px 12px;color:#674b22;font-size:12px;line-height:1.45;margin:0 0 12px}.rupa-view{display:grid;gap:12px;padding-bottom:28px}.rupa-card{background:#fff;border:1px solid #e3e9ef;border-radius:14px;padding:14px;line-height:1.5}.rupa-card h2,.rupa-card h3{margin:3px 0 8px}.rupa-card p{margin:8px 0;font-size:13px;color:#405468}.rupa-card small{font-size:11px;color:#637589}.rupa-filter,.rupa-controls label{display:grid;gap:5px;font-size:12px;color:#526578}.rupa-filter select,.rupa-controls select{border:1px solid #dce4eb;border-radius:8px;padding:9px;background:white;color:#172c40}.rupa-controls{display:flex;gap:10px;flex-wrap:wrap}.rupa-controls label{flex:1;min-width:100px}.rupa-alert-list{display:grid;gap:7px}.rupa-alert-list h3{margin:2px 0}.rupa-alert-list button{display:flex;justify-content:space-between;border:1px solid #e5eaf0;background:#fff;border-radius:10px;padding:11px;color:#23384b}.rupa-chart{overflow-x:auto}.rupa-chart svg{display:block;width:100%;min-width:500px;height:auto}.rupa-chart text{font-size:11px;fill:#536579}.rupa-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:8px}.rupa-legend span:before{content:"";display:inline-block;width:9px;height:9px;background:#1475aa;border-radius:50%;margin-right:5px}.rupa-legend span:nth-child(2):before{background:#e69a38}.rupa-legend span:nth-child(3):before{background:#d7484d}.rupa-table-wrap{overflow:auto;max-height:420px}.rupa-table-wrap table{min-width:650px}.rupa-table-wrap td,.rupa-table-wrap th{padding:8px;font-size:11px;text-align:left;border-bottom:1px solid #edf1f4}
+.historical-note{background:#fff7e8;border-left:3px solid #d98b2b;border-radius:8px;padding:10px 12px;color:#674b22;font-size:12px;line-height:1.45;margin:0 0 12px}.rupa-view{display:grid;gap:12px;padding-bottom:28px;min-width:0;max-width:100%;overflow-x:hidden}.rupa-card{background:#fff;border:1px solid #e3e9ef;border-radius:14px;padding:14px;line-height:1.5;min-width:0;max-width:100%;overflow:hidden}.rupa-card h2,.rupa-card h3{margin:3px 0 8px;overflow-wrap:anywhere}.rupa-card p{margin:8px 0;font-size:13px;color:#405468;overflow-wrap:anywhere}.rupa-card small{font-size:11px;color:#637589;overflow-wrap:anywhere}.rupa-filter,.rupa-controls label{display:grid;gap:5px;font-size:12px;color:#526578;min-width:0}.rupa-filter select,.rupa-controls select{border:1px solid #dce4eb;border-radius:8px;padding:9px;background:white;color:#172c40;min-width:0;max-width:100%}.rupa-controls{display:flex;gap:10px;flex-wrap:wrap;min-width:0}.rupa-controls label{flex:1 1 100px}.rupa-alert-list{display:grid;gap:7px;min-width:0}.rupa-alert-list h3{margin:2px 0}.rupa-alert-list button{display:flex;justify-content:space-between;gap:8px;min-width:0;max-width:100%;border:1px solid #e5eaf0;background:#fff;border-radius:10px;padding:11px;color:#23384b;text-align:left}.rupa-alert-list button>*{min-width:0;overflow-wrap:anywhere}.rupa-alert-list button span{overflow:hidden;text-overflow:ellipsis}.rupa-chart{width:100%;max-width:100%;overflow:hidden}.rupa-chart svg{display:block;width:100%;max-width:100%;min-width:0;height:auto}.rupa-chart text{font-size:11px;fill:#536579}.rupa-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;margin-top:8px;min-width:0}.rupa-legend span{overflow-wrap:anywhere}.rupa-legend span:before{content:"";display:inline-block;width:9px;height:9px;background:#1475aa;border-radius:50%;margin-right:5px}.rupa-legend span:nth-child(2):before{background:#e69a38}.rupa-legend span:nth-child(3):before{background:#d7484d}.rupa-table-wrap{overflow:auto;max-width:100%;max-height:420px}.rupa-table-wrap table{min-width:650px}.rupa-table-wrap td,.rupa-table-wrap th{padding:8px;font-size:11px;text-align:left;border-bottom:1px solid #edf1f4}
+
+@media (max-width: 430px) {
+  .rupa-view {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .rupa-card {
+    padding: 11px;
+  }
+
+  .rupa-controls {
+    gap: 7px;
+  }
+
+  .rupa-controls label {
+    flex-basis: calc(50% - 4px);
+  }
+
+  .rupa-controls label:first-child {
+    flex-basis: 100%;
+  }
+}
