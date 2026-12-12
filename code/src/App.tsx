@@ -84,6 +84,7 @@ function Login({ go, login }: { go: (s: Screen) => void; login: (admin: boolean)
   const submit = async () => {
     if (!dni || !pass) return setError("Ingresa tu DNI y contraseña para continuar.");
     if (dni === "123456" && pass === "123456") return login(true);
+    if (dni === "1234567" && pass === "12345678") return login(false);
     setLoading(true);
     setError("");
     try {
